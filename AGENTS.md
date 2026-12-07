@@ -7,9 +7,11 @@ Instructions for AI agents working in this repository. Read this and `PLAN.md` b
 A library chatbot for THRIVE Central Florida, built for a nonprofit. It helps people find articles in a
 literature review kept in a public Google Sheet (see `README.md`).
 
-- **v1** (`src/thrive_chatbot/`): search only, no conversation. Keep it working; use it as a reference.
-- **v2**: a new implementation written from scratch that holds a conversation with follow-up questions,
+- **v1** (current code in `src/thrive_chatbot/`): search only, no conversation.
+- **v2**: the same codebase, fixed and extended to hold a conversation with follow-up questions,
   using Claude. See `PLAN.md`.
+
+Build on the existing modules. Do not rewrite or replace them without proposing it first.
 
 ## How we work
 
@@ -20,7 +22,7 @@ literature review kept in a public Google Sheet (see `README.md`).
 - Update the status and decisions in `PLAN.md` at the end of each iteration.
 - Say what you ran and what you could not run. Never report an unrun test as passing.
 
-## Commands (v1, from the project root, Python 3.11)
+## Commands (from the project root, Python 3.11)
 
 ```bash
 python3.11 -m venv .venv

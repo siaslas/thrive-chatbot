@@ -9,7 +9,7 @@ and answers only from the library with links to its sources.
 
 ## Decided
 
-- v2 is a new implementation from scratch. v1 stays as a reference.
+- v2 extends and fixes the existing code. It is not a rewrite.
 - Conversation with follow-ups is the defining feature.
 - Use Claude, paid for through the nonprofit's Claude subscription.
 - Limit usage per user to manage load and avoid running out of usage.
@@ -40,23 +40,23 @@ when a limit is reached, and record token use per request.
 
 ## Iterations
 
+Fix what exists first, then add conversation.
+
 | # | Branch | Work | Done when |
 |---|---|---|---|
-| 1 | `docs/v2-design` | Design note: stack, hosting, where v2 code lives, how follow-ups drive search, cost per conversation | Design approved |
-| 2 | `feat/v2-retrieval` | Load the sheet and search it | Tests cover the v1 lessons below; evaluation score recorded |
-| 3 | `feat/v2-conversation` | Claude answers with sources and handles follow-ups, in the terminal | Scripted multi-turn conversations pass; off-library questions are declined |
-| 4 | `feat/v2-limits` | Usage limits, budget stop, error handling | Each limit has a test |
-| 5 | `feat/v2-web` | Web chat page and feedback | Reviewer can hold a conversation in the browser |
-| 6 | `feat/v2-evaluation` | Real user questions, ranking and answer-accuracy checks | Baseline agreed with the nonprofit |
-| 7 | `feat/v2-deploy` | Hosting, secrets, monitoring | Nonprofit can use it |
+| 1 | `fix/keyword-matches` | Keyword-only matches are dropped when no area filter is selected (`search.py`) | A test shows a strong keyword match is returned; off-topic queries still get no match |
+| 2 | `fix/title-lookup` | Match search results to articles by ID, not title (`search.py`) | Both articles of a same-titled pair can be returned |
+| 3 | `fix/about-detection` | Real questions starting with "help" or "how do I" get the canned introduction | Those questions are searched; greetings still get the introduction |
+| 4 | `fix/cache-validation` | A successful but invalid download can overwrite the cached sheet (`data.py`) | Download is validated before saving; tested |
+| 5 | `fix/evaluation` | Off-topic results with a warning count as a pass; ranking position is not measured | Stricter score and rank recorded as a new baseline |
+| 6 | `docs/conversation-design` | Design note: how follow-ups drive search, hosting, sign-in, cost per conversation | Design approved |
+| 7 | `feat/conversation` | Extend `answer.py` to use conversation history and follow-ups; test in the terminal | Multi-turn tests pass; off-library questions are declined |
+| 8 | `feat/limits` | Usage limits, budget stop, API error handling | Each limit has a test |
+| 9 | `feat/chat-page` | Turn the search page in `app.py` into a chat page, with feedback | Reviewer can hold a conversation in the browser |
+| 10 | `feat/deploy` | Hosting, secrets, monitoring | Nonprofit can use it |
 
-## Lessons from v1 (v2 must not repeat these)
-
-- Keyword-only matches were dropped when no area filter was selected.
-- Results were matched to articles by title, hiding one of each same-titled pair. Match by ID.
-- Real questions starting with "help" or "how do I" got the canned introduction.
-- A successful but invalid download could overwrite the good cached sheet. Validate before saving.
-- The evaluation counted off-topic results with a warning as a pass.
+Before iteration 1: run the tests and evaluation to record where v1 stands, and decide whether to
+merge `origin/ci/pr-review-and-alerts`.
 
 ## Open decisions
 
