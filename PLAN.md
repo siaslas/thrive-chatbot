@@ -55,8 +55,10 @@ Fix what exists first, then add conversation.
 | 9 | `feat/chat-page` | Turn the search page in `app.py` into a chat page, with feedback | Reviewer can hold a conversation in the browser |
 | 10 | `feat/deploy` | Hosting, secrets, monitoring | Nonprofit can use it |
 
-Before iteration 1: run the tests and evaluation to record where v1 stands, and decide whether to
-merge `origin/ci/pr-review-and-alerts`.
+**Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
+recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
+
+Before iteration 1: decide whether to merge `origin/ci/pr-review-and-alerts`.
 
 ## Open decisions
 
