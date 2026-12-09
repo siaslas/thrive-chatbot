@@ -21,29 +21,38 @@ On `upstream`, PR #1 (CI and review guide) and PR #2 (duplicate-ID fix) are open
 | `main` | `b3081bc` | v1, duplicate-ID fix, `PLAN.md`, `AGENTS.md`, CI workflow, review guide | Yes |
 | `fix/keyword-matches` | `7ef2d73` | Fix 1: score every article by meaning so keyword matches are not dropped | Yes |
 | `fix/title-lookup` | `70e486a` | Fix 2: match results to articles by id, not title. Cut from fix 1 | **No** |
-| `fix/about-detection` | `1ebff20` | Fix 3: only whole-message greetings get the intro. Cut from fix 2. **On hold** | **No** |
-| `docs/fix-log` | see `git log docs/fix-log` | Fix log (LaTeX and PDF), this note, a line in `AGENTS.md`. Cut from `main` | **No** |
+| `fix/about-detection` | `1ebff20` | Fix 3: only whole-message greetings get the intro. Cut from fix 2. Code, tests and fix-log entry done; **on hold** | **No** |
+| `docs/fix-log` | see `git log docs/fix-log` (fix 3 log entry: `1418de1`) | Fix log with entries for fixes 1 to 3 (LaTeX and PDF), this note, a line in `AGENTS.md`, `.gitignore` for `.DS_Store` and `.python-version`. Cut from `main` | **No** |
 
 The fix branches are stacked because they all change `search.py`.
 
 To push (from Terminal on the Mac; `git push` is blocked in the Claude workspace):
 
-    git push -u origin fix/title-lookup docs/fix-log
+    git push -u origin fix/title-lookup fix/about-detection docs/fix-log
 
-Add `fix/about-detection` once it is decided. After pushing, update the status lines in the fix log.
+`fix/keyword-matches` is already on the fork. The fix branches are stacked, so `fix/about-detection` also
+contains Fix 2's commits; pushing `fix/title-lookup` as well keeps Fix 2 reviewable on its own. Pushing is not
+merging. After pushing, update the status lines in the fix log.
 
 ## What has been verified
 
 - Before any fix: 22 tests passed and `scripts/eval.py` gave recall@5 15/15 and no-match 3/3 (run on the Mac).
 - On `fix/title-lookup`: the 20 tests that need no model pass here; the new tests fail without each fix and pass with it.
 - Your real `chroma_db` holds 451 ids that match the 451 article ids exactly.
+- On `fix/about-detection` (run 9 Dec in a throwaway copy, Python 3.10, not the Mac): the 25 tests in
+  `tests/test_about_detection.py` pass; the whole suite gave 45 passed, 8 skipped (the skipped ones need
+  `data/cache/thrive.csv` and the model). All 25 fail against Fix 2's `search.py`, mostly because `is_about_query`
+  did not exist there; the 10 real-question cases show the old bug.
 - **Not run:** the model-based tests and `eval.py` after the fixes (the Claude workspace cannot download the
   embedding model). Expect 28 tests on `fix/title-lookup` (22 + 3 + 3) and the same evaluation scores.
 - **Not checked:** the CI run on the fork's Actions tab.
 
 ## Open decisions
 
-- Fix 3 (`fix/about-detection`): keep, delete, or redo. It was started before the maintainer asked to hold.
+- Fix 3 (`fix/about-detection`): keep, delete, or redo. It was started before the maintainer asked to hold. It is
+  built, tested and logged. Once Claude handles the conversation (iteration 7) the canned introduction may be
+  unnecessary, but it saves a paid call per greeting and keeps the intro accurate. Suggested: keep it for now and
+  revisit in iteration 6. Deleting it would not affect Fixes 1 and 2 (it is the top of the stack).
 - How to get the work into `upstream`: PRs #1 and #2 are open; ask the owner how to sequence later fixes.
 - Two articles may be one entry made twice (no links, one field differs): "Carbon inequality kills" and
   "Healthcare 3.0". Check the sheet.
@@ -55,10 +64,14 @@ Add `fix/about-detection` once it is decided. After pushing, update the status l
 ## Next steps
 
 1. Run the full tests and `scripts/eval.py` on `fix/title-lookup` on the Mac, check CI, and push.
-2. Decide on fix 3. Then iteration 4 (`fix/cache-validation`) and 5 (`fix/evaluation`) in `PLAN.md`.
+2. Decide on fix 3 (see above). Then iteration 4 (`fix/cache-validation`) and 5 (`fix/evaluation`) in `PLAN.md`.
 3. Design the conversation feature (iteration 6), then build it, then the usage limits.
 
 ## Working notes
+
+- The repo is at `~/Desktop/thrive-chatbot` on the Mac and was on `docs/fix-log` at the end of the 9 Dec session. Read
+  access needs the folder connected in the Claude desktop app. `PLAN.md` was last updated 7 Dec in `main`; the
+  progress lines on the fix branches are ahead of it.
 
 - Python 3.11. In the Claude workspace the real model cannot download, so tests use a fake store and fake
   embeddings (see `tests/test_keyword_matches.py`). A throwaway venv works: install pandas, requests, numpy,
