@@ -60,6 +60,9 @@ recall@5 15/15, correct "no match" 3/3. These do not cover the problems in itera
 
 Before iteration 1: decide whether to merge `origin/ci/pr-review-and-alerts`.
 
+**Progress:** iteration 4 is on `fix/cache-validation`, cut from `main` because it only changes `data.py`
+(not stacked on the `search.py` fixes). Built and tested with fake data; not pushed, awaiting review.
+
 ## Open decisions
 
 - [ ] Which Claude plan does the nonprofit have, how many seats, and who is an Owner?
