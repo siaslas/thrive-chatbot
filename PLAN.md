@@ -60,7 +60,8 @@ recall@5 15/15, correct "no match" 3/3. These do not cover the problems in itera
 
 The CI workflow and review guide are merged into local `main` (not yet pushed).
 
-**Progress:** iteration 1 is in review on `fix/keyword-matches`.
+**Progress:** iteration 1 is on `fix/keyword-matches` (pushed, awaiting review). Iteration 2 is on
+`fix/title-lookup`, cut from it because both change `search.py`.
 
 ## Open decisions
 
