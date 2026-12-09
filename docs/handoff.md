@@ -47,9 +47,10 @@ merging. After pushing, update the status lines in the fix log.
 - On `fix/cache-validation` (run 9 Dec in the Claude workspace, Python 3.10, not the Mac): `tests/test_data.py` gave 19 passed
   (8 new) and `tests/test_answer.py` 3 passed. 6 of the 8 new tests fail against `main`'s `data.py`; the other 2 are
   guards. `tests/test_search.py` was not run.
-- **Not run:** the model-based tests and `eval.py` after the fixes (the Claude workspace cannot download the
-  embedding model). Expect 28 tests on `fix/title-lookup` (22 + 3 + 3) and the same evaluation scores.
-- **Not checked:** the CI run on the fork's Actions tab.
+- **Run by the maintainer on the Mac, 9 Dec** (full suite and `scripts/eval.py`; reported by the maintainer): all tests
+  passed on `fix/cache-validation` (30), `fix/title-lookup` (28) and `fix/about-detection` (53). The evaluation matched
+  the baseline on each: recall@5 15/15, no-match 3/3. These runs were not repeated by Claude.
+- **Not checked:** the CI run on the fork's Actions tab. The maintainer had not yet confirmed that anything was pushed.
 
 ## Open decisions
 
@@ -69,7 +70,8 @@ merging. After pushing, update the status lines in the fix log.
 
 (Each iteration: also update the tracker in `docs/resume-target.md`; see `AGENTS.md`.)
 
-1. Run the full tests and `scripts/eval.py` on `fix/title-lookup` on the Mac, check CI, and push.
+1. Push (command above), then check CI on the fork's Actions tab. The full tests and `scripts/eval.py` were already run
+   on the Mac on 9 Dec (see above).
 2. Decide on fix 3 (see above). Review fix 4 (`fix/cache-validation`, built). Then iteration 5 (`fix/evaluation`) in `PLAN.md`.
 3. Design the conversation feature (iteration 6), then build it, then the usage limits.
 

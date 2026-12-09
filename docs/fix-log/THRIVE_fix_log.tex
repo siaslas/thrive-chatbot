@@ -131,8 +131,9 @@ New file \texttt{tests/test\_keyword\_matches.py}, using a fake store so no mode
 \begin{itemize}
   \item The filter thresholds (0.30 and 0.18) are unchanged; tuning them needs real user questions.
   \item The result label can now say ``keyword'' for a match ranked beyond 20th by keywords (display only).
-  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. Expect 15/15
-        and 3/3 on the evaluation.
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
+        maintainer ran the full suite and the evaluation on the Mac on the later branches that contain
+        this fix (Fixes 2 and 3): all tests passed, 15/15 and 3/3. CI was not checked.
 \end{itemize}
 
 % ======================================================================
@@ -200,7 +201,9 @@ second copy can rank first. All three failed before the fix. The fake store in
   \item Two pairs (``Carbon inequality kills'' and ``Healthcare 3.0'') have no links and differ in
         one field each, so they may be one article entered twice. Both will now show up. That is a
         data question to check in the sheet, not a search bug.
-  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing.
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
+        maintainer ran the full suite and the evaluation on this branch on the Mac: 28 tests passed,
+        recall@5 15/15 and no-match 3/3. CI was not checked.
 \end{itemize}
 
 % ======================================================================
@@ -266,7 +269,9 @@ old bug.
   \item The introduction text itself is unchanged.
   \item A greeting followed by a question, such as ``hi, what is this?'', is now searched and not
         answered with the introduction. That is a deliberate trade-off, not a bug.
-  \item The real-model tests, \texttt{scripts/eval.py} and CI were not run for this fix.
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
+        maintainer ran the full suite and the evaluation on this branch on the Mac: 53 tests passed,
+        recall@5 15/15 and no-match 3/3. CI was not checked.
   \item This fix is \textbf{on hold}. Once Claude handles the conversation (iteration 7) the shortcut may
         no longer be needed; the open question is whether to keep it, delete it or fold it into the
         conversation prompt.
@@ -354,7 +359,9 @@ pass); after it, all 19 in the file pass. Together with \texttt{tests/test\_answ
         permanently renamed header would be easy to miss.
   \item The sheet text is now parsed twice on a refresh (once to check, once to load). It is small.
   \item An already damaged cache is not repaired; delete it and refresh once.
-  \item \texttt{tests/test\_search.py}, \texttt{scripts/eval.py} and CI were not run for this fix.
+  \item \texttt{tests/test\_search.py} and \texttt{scripts/eval.py} were not run while writing. On 9 December
+        the maintainer ran the full suite and the evaluation on this branch on the Mac: 30 tests passed,
+        recall@5 15/15 and no-match 3/3. CI was not checked.
 \end{itemize}
 
 % ======================================================================
