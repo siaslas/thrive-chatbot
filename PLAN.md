@@ -58,7 +58,9 @@ Fix what exists first, then add conversation.
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
 
-Before iteration 1: decide whether to merge `origin/ci/pr-review-and-alerts`.
+The CI workflow and review guide are merged into local `main` (not yet pushed).
+
+**Progress:** iteration 1 is in review on `fix/keyword-matches`.
 
 ## Open decisions
 

@@ -46,5 +46,5 @@ The first run downloads an embedding model. See `README.md` for a macOS `pyexpat
 
 ## Code review
 
-A review rulebook (`docs/code-review.md`) and a test workflow exist on the branch
-`origin/ci/pr-review-and-alerts`, not yet on `main`. Reviews happen only when the maintainer asks.
+A review rulebook is in `docs/code-review.md` and a test workflow in `.github/workflows/ci.yml`.
+Reviews happen only when the maintainer asks.
