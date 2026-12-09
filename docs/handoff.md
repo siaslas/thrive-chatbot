@@ -63,6 +63,8 @@ merging. After pushing, update the status lines in the fix log.
 
 ## Next steps
 
+(Each iteration: also update the tracker in `docs/resume-target.md`; see `AGENTS.md`.)
+
 1. Run the full tests and `scripts/eval.py` on `fix/title-lookup` on the Mac, check CI, and push.
 2. Decide on fix 3 (see above). Then iteration 4 (`fix/cache-validation`) and 5 (`fix/evaluation`) in `PLAN.md`.
 3. Design the conversation feature (iteration 6), then build it, then the usage limits.

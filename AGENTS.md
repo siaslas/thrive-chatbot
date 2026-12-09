@@ -24,6 +24,8 @@ Build on the existing modules. Do not rewrite or replace them without proposing 
   entries (bug in one sentence, problem, example, fix, what it allows, tests, what is not changed).
   Rebuild the PDF with `latexmk -pdf` and update an entry's status when its branch is pushed or merged.
 - Say what you ran and what you could not run. Never report an unrun test as passing.
+- At the end of each iteration, re-read `docs/resume-target.md`, update its tracker, and say which numbers can now
+  be measured. Placeholder numbers never go on a resume.
 
 ## Commands (from the project root, Python 3.11)
 
