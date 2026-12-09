@@ -22,13 +22,14 @@ On `upstream`, PR #1 (CI and review guide) and PR #2 (duplicate-ID fix) are open
 | `fix/keyword-matches` | `7ef2d73` | Fix 1: score every article by meaning so keyword matches are not dropped | Yes |
 | `fix/title-lookup` | `70e486a` | Fix 2: match results to articles by id, not title. Cut from fix 1 | **No** |
 | `fix/about-detection` | `1ebff20` | Fix 3: only whole-message greetings get the intro. Cut from fix 2. Code, tests and fix-log entry done; **on hold** | **No** |
-| `docs/fix-log` | see `git log docs/fix-log` (fix 3 log entry: `1418de1`) | Fix log with entries for fixes 1 to 3 (LaTeX and PDF), this note, a line in `AGENTS.md`, `.gitignore` for `.DS_Store` and `.python-version`. Cut from `main` | **No** |
+| `fix/cache-validation` | `f0b8718` | Fix 4: validate the downloaded sheet before saving it to the cache. Cut from `main`, not stacked (it only changes `data.py`) | **No** |
+| `docs/fix-log` | see `git log docs/fix-log` (fix 3 log entry: `1418de1`; fix 4: `5365016`) | Fix log with entries for fixes 1 to 4 (LaTeX and PDF), this note, a line in `AGENTS.md`, `.gitignore` for `.DS_Store` and `.python-version`. Cut from `main` | **No** |
 
-The fix branches are stacked because they all change `search.py`.
+Fixes 1 to 3 are stacked because they all change `search.py`. Fix 4 is not: it is cut from `main`.
 
 To push (from Terminal on the Mac; `git push` is blocked in the Claude workspace):
 
-    git push -u origin fix/title-lookup fix/about-detection docs/fix-log
+    git push -u origin fix/title-lookup fix/about-detection fix/cache-validation docs/fix-log
 
 `fix/keyword-matches` is already on the fork. The fix branches are stacked, so `fix/about-detection` also
 contains Fix 2's commits; pushing `fix/title-lookup` as well keeps Fix 2 reviewable on its own. Pushing is not
@@ -43,6 +44,9 @@ merging. After pushing, update the status lines in the fix log.
   `tests/test_about_detection.py` pass; the whole suite gave 45 passed, 8 skipped (the skipped ones need
   `data/cache/thrive.csv` and the model). All 25 fail against Fix 2's `search.py`, mostly because `is_about_query`
   did not exist there; the 10 real-question cases show the old bug.
+- On `fix/cache-validation` (run 9 Dec in the Claude workspace, Python 3.10, not the Mac): `tests/test_data.py` gave 19 passed
+  (8 new) and `tests/test_answer.py` 3 passed. 6 of the 8 new tests fail against `main`'s `data.py`; the other 2 are
+  guards. `tests/test_search.py` was not run.
 - **Not run:** the model-based tests and `eval.py` after the fixes (the Claude workspace cannot download the
   embedding model). Expect 28 tests on `fix/title-lookup` (22 + 3 + 3) and the same evaluation scores.
 - **Not checked:** the CI run on the fork's Actions tab.
@@ -66,14 +70,14 @@ merging. After pushing, update the status lines in the fix log.
 (Each iteration: also update the tracker in `docs/resume-target.md`; see `AGENTS.md`.)
 
 1. Run the full tests and `scripts/eval.py` on `fix/title-lookup` on the Mac, check CI, and push.
-2. Decide on fix 3 (see above). Then iteration 4 (`fix/cache-validation`) and 5 (`fix/evaluation`) in `PLAN.md`.
+2. Decide on fix 3 (see above). Review fix 4 (`fix/cache-validation`, built). Then iteration 5 (`fix/evaluation`) in `PLAN.md`.
 3. Design the conversation feature (iteration 6), then build it, then the usage limits.
 
 ## Working notes
 
 - The repo is at `~/Desktop/thrive-chatbot` on the Mac and was on `docs/fix-log` at the end of the 9 Dec session. Read
-  access needs the folder connected in the Claude desktop app. `PLAN.md` was last updated 7 Dec in `main`; the
-  progress lines on the fix branches are ahead of it.
+  access needs the folder connected in the Claude desktop app. `PLAN.md` on `docs/fix-log` was updated 9 Dec with the status of
+  iterations 1 to 4; each fix branch also carries its own progress line, so expect small conflicts when merging.
 
 - Python 3.11. In the Claude workspace the real model cannot download, so tests use a fake store and fake
   embeddings (see `tests/test_keyword_matches.py`). A throwaway venv works: install pandas, requests, numpy,

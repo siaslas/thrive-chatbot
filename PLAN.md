@@ -1,6 +1,7 @@
 # Plan: THRIVE chatbot v2
 
-Last updated: 2026-12-07. Status: planning. Nothing in v2 is built yet.
+Last updated: 2026-12-09. Status: iterations 1 to 4 (fixes to the existing code) are built; fix 1 is pushed and
+in review, fixes 2 to 4 are local only. Iterations 5 to 10 are not started, so no v2 conversation feature exists yet.
 
 ## Goal
 
@@ -58,7 +59,18 @@ Fix what exists first, then add conversation.
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
 
-Before iteration 1: decide whether to merge `origin/ci/pr-review-and-alerts`.
+The CI workflow and review guide are merged into local `main` (not yet pushed).
+
+**Progress (9 Dec):**
+
+- Iteration 1, `fix/keyword-matches`: pushed, awaiting review.
+- Iteration 2, `fix/title-lookup`: built, not pushed. Cut from iteration 1.
+- Iteration 3, `fix/about-detection`: built, not pushed, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
+- Iteration 4, `fix/cache-validation`: built, not pushed, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
+
+Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
+`docs/fix-log/THRIVE_fix_log.pdf` (on `docs/fix-log`). Not yet run after the fixes: the model-based tests,
+`scripts/eval.py`, and CI on the fork.
 
 ## Open decisions
 
