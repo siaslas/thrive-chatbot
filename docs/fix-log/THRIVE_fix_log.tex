@@ -1,0 +1,217 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage[colorlinks=true,linkcolor=blue!50!black]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{gray},
+  keywordstyle=\color{blue!60!black},
+  frame=single,
+  rulecolor=\color{gray!60},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false
+}
+
+% ---- Entry template (every fix uses the same pieces, in this order) ----
+\newcommand{\fixheader}[5]{% number, title, branch, commit, status
+  \clearpage
+  \section{Fix #1: #2}
+  \begin{tabular}{@{}ll}
+    \textbf{Branch:} & \texttt{#3}\\
+    \textbf{Commit:} & \texttt{#4}\\
+    \textbf{Status:} & #5\\
+  \end{tabular}
+}
+\newcommand{\bugline}[1]{%
+  \par\medskip
+  \noindent\fcolorbox{red!50!black}{red!6}{\parbox{0.96\textwidth}{\textbf{Bug in one sentence.} #1}}
+  \par\medskip
+}
+
+\title{THRIVE Chatbot: Fix Log}
+\author{Review notes, one entry per fix}
+\date{Started 9 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{How to read this log}
+Every entry has the same parts: the bug in one sentence, what the problem is, an example
+walked through stage by stage, the fix, what it allows now, how it was tested, and what it does
+\emph{not} change. Scores in the example tables are \textbf{illustrative}: the embedding model
+could not be run while writing, so they show the shape of the problem and not measured values.
+
+\medskip
+\textbf{How a search works (background for every entry).}
+\begin{enumerate}
+  \item The query is turned into a list of numbers (an embedding) and compared with every
+        article's numbers. This is the \emph{meaning search}; Chroma stores the numbers.
+  \item Separately, the main words of the query are scored against each article's text. This is
+        the \emph{keyword search} (BM25); it does not use Chroma.
+  \item The best 20 of each list are merged into one ranking. An article in both lists gets one
+        entry with the points from both.
+  \item A \emph{filter} keeps an article if its meaning score is at least 0.30, or if it is one
+        of the top 3 keyword matches with a meaning score of at least 0.18.
+  \item The survivors are sorted, and the top 5 are shown.
+\end{enumerate}
+
+\tableofcontents
+
+% ======================================================================
+\fixheader{1}{Keyword matches dropped}{fix/keyword-matches}{952fd55}{Pushed to the fork; awaiting review and test results}
+\bugline{A strong keyword match was silently dropped if it ranked below 20th by meaning, because it had no meaning score and the filter counted it as 0.}
+
+\subsection*{The problem}
+Without an area selected, the meaning search asked Chroma for only the top 20 articles. The filter
+(step 4 above) then looked up each article's meaning score in that list. An article found by
+keywords but ranked below 20th by meaning was not in the list, so it had \emph{no} score, and the
+code treated that as 0. Zero fails both filter rules, so the article disappeared even though its
+real score might have passed. When an area was selected the code already scored every article, so
+the bug appeared only without an area filter.
+
+\subsection*{Example (illustrative)}
+Query: \emph{``PRR law''}. The article \emph{``Sentencing Repeat Offenders of Violent and Serious
+Crime in Florida (PRR)''} is called X. Assume X has a meaning score of 0.34 and ranks 27th of 451,
+and ranks 1st by keywords because ``PRR'' appears in its title and text.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Meaning search & Top 20 only; X (27th) is not in the list & All 451 scored; X has 0.34\\
+Keyword search & X ranks 1st & Same\\
+Merge & X is added from the keyword list & Same\\
+Filter & No score found, counted as 0; fails both rules; \textbf{dropped} & Score 0.34 is at least 0.30; \textbf{kept}\\
+Top 5 & Five general law articles & X lands in the top few\\
+You see & No PRR article, and no sign it was missed & The PRR article with its matching sentence\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{The fix}
+One line in \texttt{search.py}: ask for a meaning score for every article. Rank fusion still uses
+only the top 20 of each list.
+\begin{lstlisting}
+# before
+fetch = len(self.articles) if categories else config.CANDIDATES
+# after
+fetch = len(self.articles)
+\end{lstlisting}
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item A keyword match ranked below 20th by meaning is judged on its real meaning score.
+  \item Exact names, acronyms and rare terms (which embeddings handle poorly) can reach the results.
+\end{itemize}
+
+\subsection*{Tests}
+New file \texttt{tests/test\_keyword\_matches.py}, using a fake store so no model is needed:
+\begin{enumerate}
+  \item A strong keyword match below 20th by meaning is returned (failed before the fix).
+  \item A keyword match unrelated by meaning is still dropped (the filter is not loosened).
+  \item A keyword match is still returned when an area is selected.
+\end{enumerate}
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item The filter thresholds (0.30 and 0.18) are unchanged; tuning them needs real user questions.
+  \item The result label can now say ``keyword'' for a match ranked beyond 20th by keywords (display only).
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. Expect 15/15
+        and 3/3 on the evaluation.
+\end{itemize}
+
+% ======================================================================
+\fixheader{2}{Same-titled articles confused}{fix/title-lookup}{64fba81}{Committed locally; not pushed; awaiting review}
+\bugline{Search matched results back to articles by title, so for the 14 titles shared by two articles, one article of each pair could never be shown.}
+
+\subsection*{The problem}
+An earlier fix (the duplicate-ID fix) made the data loader keep two articles with the same title
+as separate entries, each with its own ID, and all 451 are stored in Chroma. But when Chroma
+returned a match, \texttt{search.py} found the article by comparing \emph{titles} and took the
+first one. For a pair A and B with the same title, a match on B was credited to A. B could never
+appear, and A could appear carrying a score that belonged to B.
+
+\subsection*{Example}
+Two different articles are both titled \emph{``The Business of Childcare and Early Learning in
+Orange County''} (A and B, with different links and summaries). Assume B is the better match for the query.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Chroma returns & B (strong) and A (weaker) & Same\\
+Match to article & Both results map to A, the first article with that title & B maps to B, A maps to A (by ID)\\
+Scores & A holds one of the two scores; B has none & Each keeps its own\\
+You see & A only; B is missing & Both, with B ranked higher\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{The fix}
+In \texttt{\_semantic}, use the ID that Chroma returns with each result instead of searching by title.
+\begin{lstlisting}
+# before
+art_id = next((i for i, a in self.articles.items()
+               if a.title == doc.metadata["title"]), None)
+if art_id:
+    out.append((art_id, 1.0 - float(dist)))
+# after
+if doc.id in self.articles:
+    out.append((doc.id, 1.0 - float(dist)))
+\end{lstlisting}
+An ID that is not in the article list (a stale index) is skipped, as an unknown title was before.
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item Both articles of a same-titled pair can be returned, each with its own score.
+  \item The better-matching copy can rank first, even if it is the second one in the sheet.
+\end{itemize}
+
+\subsection*{Tests}
+New file \texttt{tests/test\_title\_lookup.py}: both copies returned; each keeps its own score; the
+second copy can rank first. All three failed before the fix. The fake store in
+\texttt{test\_keyword\_matches.py} now supplies IDs like the real one.
+
+\subsection*{Checked before relying on it}
+\begin{itemize}
+  \item The pinned \texttt{langchain-chroma==1.1.0} returns the stored ID on each result.
+  \item In the real \texttt{chroma\_db}, all 451 stored IDs match the 451 article IDs exactly.
+\end{itemize}
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item Two pairs (``Carbon inequality kills'' and ``Healthcare 3.0'') have no links and differ in
+        one field each, so they may be one article entered twice. Both will now show up. That is a
+        data question to check in the sheet, not a search bug.
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing.
+\end{itemize}
+
+% ======================================================================
+\clearpage
+\section*{Adding the next entry}
+Copy one of the entries above and fill in the same pieces, in the same order:
+\begin{enumerate}
+  \item \verb|\fixheader{number}{title}{branch}{commit}{status}|
+  \item \verb|\bugline{...}| with the bug in one sentence
+  \item The problem, an example table, the fix, what it allows now, tests, and what is not changed
+\end{enumerate}
+Update the status line when a branch is pushed, reviewed or merged.
+
+\end{document}
