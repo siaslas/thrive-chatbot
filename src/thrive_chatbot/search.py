@@ -15,11 +15,24 @@ STOPWORDS = {
     "out", "resources", "resource", "articles", "article", "papers", "paper", "information", "info",
     "find", "show", "give", "need", "want", "looking", "help", "please",
 }
+# The WHOLE message must be a greeting or a "what is this?" question. Matching only the start caught real
+# questions such as "help for homeless veterans" or "how do I find affordable housing".
 ABOUT_PATTERN = re.compile(
-    r"^\s*(hi|hello|hey|help|what is (the )?thrive|what is this|how (do|does) (i|this|it)|how to use|"
-    r"what can you do|who are you)\b",
-    re.I,
+    r"^(?:hi|hello|hey|help(?: me)?"
+    r"|what is (?:the )?thrive(?: library| central florida| literature review)?"
+    r"|what is this(?: library| tool| bot| chatbot)?"
+    r"|how (?:do|does|can) (?:i|you|this|it) (?:use|work)(?: this| it)?(?: tool| bot| chatbot| library)?"
+    r"|how to use(?: this| it)?(?: tool| bot| chatbot| library)?"
+    r"|what can you (?:do|help (?:me )?with)|how can you help(?: me)?|who are you)(?: there)?$"
 )
+
+
+def is_about_query(query: str) -> bool:
+    """True for a greeting or a question about the bot itself, ignoring case and punctuation."""
+    plain = " ".join(re.sub(r"[^a-z0-9]+", " ", query.lower()).split())
+    return bool(ABOUT_PATTERN.match(plain))
+
+
 ABOUT_TEXT = (
     "THRIVE Central Florida is a collaboration between the Central Florida Foundation and Florida "
     "Community Innovation. This library holds reviewed policy articles and case studies in five areas: "
@@ -111,7 +124,7 @@ class Searcher:
         query = (query or "").strip()
         if not query:
             return SearchResult("empty", [], "Type a topic to search the library.")
-        if ABOUT_PATTERN.match(query):
+        if is_about_query(query):
             return SearchResult("about", [], ABOUT_TEXT)
 
         # Score every article by meaning, not just the best CANDIDATES. A keyword match that ranks below
