@@ -6,3 +6,5 @@ chroma_db/
 data/cache/
 feedback.jsonl
 .pytest_cache/
+.DS_Store
+.python-version

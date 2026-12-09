@@ -204,6 +204,75 @@ second copy can rank first. All three failed before the fix. The fake store in
 \end{itemize}
 
 % ======================================================================
+\fixheader{3}{Real questions answered with the introduction}{fix/about-detection}{440a014}{Committed locally; not pushed; \textbf{on hold} (keep, delete or redo is undecided)}
+\bugline{Any message that merely \emph{started} with ``hi'', ``help'' or ``how do I'' got the canned introduction instead of a search, so real questions such as ``help for homeless veterans'' were never searched.}
+
+\subsection*{The problem}
+Before searching, \texttt{search.py} checks whether the message is a greeting or a ``what is this?''
+question, and if so returns one fixed introduction (\texttt{ABOUT\_TEXT}) without touching the articles.
+The check only looked at the \emph{start} of the message, so a real question that began with one of
+those words was treated as a greeting. The word \emph{help} made it worse, because ``help for\ldots'' is a
+natural way to ask for resources.
+
+\subsection*{Example}
+Query: \emph{``help for homeless veterans''}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Greeting check & Message starts with ``help''; \textbf{counted as a greeting} & The whole message must be a greeting; ``help for homeless veterans'' is not\\
+Search & Never runs & Runs as normal\\
+You see & The fixed introduction, no articles & The matching articles\\
+\bottomrule
+\end{tabular}
+\end{center}
+The same happened to ``how do I find affordable housing'', ``hi, I need housing resources'' and
+``how does eviction affect health?''.
+
+\subsection*{The fix}
+The pattern now has to match the \emph{whole} message, and a small helper ignores case and
+punctuation first.
+\begin{lstlisting}
+def is_about_query(query: str) -> bool:
+    plain = " ".join(re.sub(r"[^a-z0-9]+", " ", query.lower()).split())
+    return bool(ABOUT_PATTERN.match(plain))
+
+# in Searcher.search
+if is_about_query(query):          # was: ABOUT_PATTERN.match(query)
+    return SearchResult("about", [], ABOUT_TEXT)
+\end{lstlisting}
+The pattern ends with \texttt{\$}, so ``hi'', ``Hello!'', ``hey there'', ``Help me'', ``what is this'',
+``how do I use this'', ``what can you do'' and ``who are you'' still get the introduction.
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item Questions that start like a greeting or a help request are searched.
+  \item Plain greetings and ``what is this?'' questions still get the free, instant introduction.
+\end{itemize}
+
+\subsection*{Tests}
+New file \texttt{tests/test\_about\_detection.py}, no model needed: 14 greeting and ``about'' phrasings
+must get the introduction; 10 real questions must not; one end-to-end test checks that a real question
+is searched while ``hi'' still returns the introduction. The 25 cases pass on this branch (run in a
+throwaway copy, Python 3.10) and all fail against the previous \texttt{search.py}, mainly because
+\texttt{is\_about\_query} did not exist there; the 10 real-question cases are the ones that show the
+old bug.
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item The introduction text itself is unchanged.
+  \item A greeting followed by a question, such as ``hi, what is this?'', is now searched and not
+        answered with the introduction. That is a deliberate trade-off, not a bug.
+  \item The real-model tests, \texttt{scripts/eval.py} and CI were not run for this fix.
+  \item This fix is \textbf{on hold}. Once Claude handles the conversation (iteration 7) the shortcut may
+        no longer be needed; the open question is whether to keep it, delete it or fold it into the
+        conversation prompt.
+\end{itemize}
+
+% ======================================================================
 \clearpage
 \section*{Adding the next entry}
 Copy one of the entries above and fill in the same pieces, in the same order:
