@@ -273,6 +273,91 @@ old bug.
 \end{itemize}
 
 % ======================================================================
+\fixheader{4}{A bad download overwrites the cached sheet}{fix/cache-validation}{f0b8718}{Committed locally; not pushed; awaiting review}
+\bugline{A download that succeeded but was not the sheet (a Google sign-in page, an empty body, renamed headers) was saved over the cached copy before anyone checked it, so the app crashed on every start, even offline.}
+
+\subsection*{The problem}
+The sheet lives in Google Sheets. The app downloads it as a CSV and keeps a saved copy in
+\texttt{data/cache/thrive.csv} so it still works offline. \texttt{fetch\_csv\_text} in \texttt{data.py}
+saved the download as soon as the web request reported success, and only read the text afterwards. It
+fell back to the saved copy only when the request itself failed (no internet, an error status). A
+``successful'' answer that is not your data (HTTP 200) went straight over the good copy.
+
+\subsection*{Example}
+Someone turns off the sheet's public sharing. Google still answers 200, but with a ``Sign in'' web
+page instead of rows. The numbers below were measured on a copy of the real cache, with the download
+faked, in a temporary folder (the project's own cache was not touched).
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}p{5.6cm}p{5.6cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Download & Sign-in page, status 200 & Same\\
+Saved copy & \textbf{Overwritten}: 538,076 characters become 68 & Kept: the page is checked first and rejected\\
+Reading the sheet & Fails with \texttt{SheetFormatError} & Reads the saved copy; a warning is logged\\
+Next start, offline & Fails again; the good copy is gone & Works from the saved copy\\
+\bottomrule
+\end{tabular}
+\end{center}
+The same happened with an empty body (the copy became 0 characters) and with renamed column
+headers (15 characters).
+
+\subsection*{The fix}
+The text is parsed \emph{before} it is saved, and it must give at least one article. If the check or
+the download fails, the saved copy is used and left alone; with no saved copy the error is raised and
+nothing is written.
+\begin{lstlisting}
+def check_sheet_text(csv_text):
+    try:
+        articles = parse_csv_text(csv_text)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError) as err:
+        raise SheetFormatError(...) from err
+    if not articles:
+        raise SheetFormatError("The downloaded sheet has no articles.")
+
+# in fetch_csv_text, after raise_for_status()
+check_sheet_text(resp.text)          # new: validate before saving
+config.CACHE_PATH.write_text(resp.text, encoding="utf-8")
+...
+except (requests.RequestException, SheetFormatError) as err:   # was: RequestException
+    if config.CACHE_PATH.exists():
+        logger.warning("... using the cached copy.")
+        return config.CACHE_PATH.read_text(encoding="utf-8")
+    raise
+\end{lstlisting}
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item A broken or changed sheet can no longer destroy the saved copy; the app keeps working from it.
+  \item A first run with no saved copy and a bad download fails with a clear message and writes nothing.
+  \item The reason for falling back is written to the log instead of being silent.
+\end{itemize}
+
+\subsection*{Tests}
+Eight new test cases in \texttt{tests/test\_data.py} (19 in that file now). They use a fake download
+and a temporary cache folder, so there is no network and no paid API. Four invalid bodies (sign-in
+page, empty, renamed headers, headers with no rows) must leave the saved copy unchanged and still
+load; an invalid download with no saved copy must raise and write nothing; a warning must be logged.
+Two guard tests check behaviour that must not change: a valid download is saved and returned, and a
+network error still falls back to the saved copy. Before the fix, 6 of the 8 fail (the two guards
+pass); after it, all 19 in the file pass. Together with \texttt{tests/test\_answer.py}, 22 tests pass
+(run in the Claude workspace, Python 3.10).
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item A download that is valid but incomplete (for example cut off after 10 rows) still passes the check.
+        Catching that would need a minimum-size rule, which this fix does not add.
+  \item The write is not atomic; a crash mid-write could still leave a partial file.
+  \item The fallback is only logged. The page does not tell users the sheet could not be refreshed, so a
+        permanently renamed header would be easy to miss.
+  \item The sheet text is now parsed twice on a refresh (once to check, once to load). It is small.
+  \item An already damaged cache is not repaired; delete it and refresh once.
+  \item \texttt{tests/test\_search.py}, \texttt{scripts/eval.py} and CI were not run for this fix.
+\end{itemize}
+
+% ======================================================================
 \clearpage
 \section*{Adding the next entry}
 Copy one of the entries above and fill in the same pieces, in the same order:

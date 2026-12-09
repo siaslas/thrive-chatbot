@@ -34,7 +34,7 @@ Actions, Docker* | [live link] + [repo]
 | Claim | What unlocks it | Iteration | Status |
 |---|---|---|---|
 | 451 articles, hybrid retrieval (embeddings + BM25 + rank fusion) | Already true | v1 | True now |
-| Bugs found and fixed, each with a regression test | Fixes 1 to 3 built; 4 and 5 planned | 1 to 5 | 3 built (not yet pushed) |
+| Bugs found and fixed, each with a regression test | Fixes 1 to 4 built; 5 planned | 1 to 5 | 4 built (fix 1 pushed; 2 to 4 local only, not yet reviewed) |
 | Evaluation set size, recall@5 before and after | Stricter eval, bigger query set, new baseline | 5 | Baseline 15/15 on a small set; to be redone |
 | Off-library refusal accuracy | Off-library questions scored in the eval | 5 and 7 | Not started (3 no-match cases today) |
 | Multi-turn conversation grounded in sources | `answer.py` extended with history | 7 | Not started |
@@ -43,14 +43,14 @@ Actions, Docker* | [live link] + [repo]
 | Thumbs-up rate | Feedback control in the chat page | 9 | Not started |
 | Users, conversations | Real users on a deployed app | 10 | Not started |
 | Latency (P95) and uptime | Timing logged, basic monitoring | 10 | Not started |
-| Tests that never call the paid API | Fake model in all tests | 7 and 8 | True for tests so far |
+| Tests that never call the paid API | Fake model in all tests | 7 and 8 | True for tests so far (fix 4 uses a fake download) |
 
 ## What is true to put on a resume today
 
 - Extended a hybrid retrieval chatbot (embedding search plus BM25 with rank fusion) over a 451-article public policy
   library for a nonprofit, and wrote the v2 plan for a Claude-powered conversational interface.
-- Diagnosed and fixed three retrieval bugs: keyword matches silently dropped, same-titled articles collapsed into
-  one, and real questions answered with a canned intro.
+- Diagnosed and fixed four bugs: keyword matches silently dropped, same-titled articles collapsed into one, real
+  questions answered with a canned intro, and a bad download overwriting the cached sheet so the app could not start.
 - Added regression tests that fail without each fix, using fake embedding stores so CI never calls a paid API or
   downloads a model. Worked in reviewed single-fix branches with a written fix log.
 
