@@ -80,9 +80,10 @@ class Searcher:
         res = self.store.similarity_search_with_score(query, k=min(fetch, len(self.articles)))
         out = []
         for doc, dist in res:
-            art_id = next((i for i, a in self.articles.items() if a.title == doc.metadata["title"]), None)
-            if art_id:
-                out.append((art_id, 1.0 - float(dist)))  # cosine distance -> similarity
+            # Match by id, not title: different articles can share a title. The index stores each article
+            # under its id (see index.refresh_index). An id we do not know means a stale index; skip it.
+            if doc.id in self.articles:
+                out.append((doc.id, 1.0 - float(dist)))  # cosine distance -> similarity
         return out
 
     def _keyword(self, query: str, fetch: int) -> list[tuple[str, float]]:

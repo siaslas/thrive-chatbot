@@ -20,15 +20,17 @@ def _articles(n_filler: int = 25):
 
 
 class FakeStore:
-    """similarity_search_with_score(query, k) over a fixed {title: similarity} map, best first."""
+    """similarity_search_with_score(query, k) over fixed (article, similarity) pairs, best first.
+    Like the real Chroma store, each result carries the article's id."""
 
-    def __init__(self, sims: dict[str, float]):
-        self.sims = sims
+    def __init__(self, scored):
+        self.scored = scored
 
     def similarity_search_with_score(self, query, k):
-        ranked = sorted(self.sims.items(), key=lambda kv: kv[1], reverse=True)[:k]
-        docs = [(types.SimpleNamespace(metadata={"title": t}, id=None), 1.0 - s) for t, s in ranked]
-        return docs
+        ranked = sorted(self.scored, key=lambda pair: pair[1], reverse=True)[:k]
+        return [
+            (types.SimpleNamespace(metadata={"title": a.title}, id=a.id), 1.0 - sim) for a, sim in ranked
+        ]
 
 
 @pytest.fixture(autouse=True)
@@ -41,9 +43,8 @@ def fake_embeddings(monkeypatch):
 
 def _searcher(target_sim: float):
     arts = _articles()
-    sims = {a.title: 0.5 for a in arts}  # 25 fillers all rank above the target by meaning
-    sims[TARGET] = target_sim
-    return search.Searcher(arts, store=FakeStore(sims))
+    scored = [(a, target_sim if a.title == TARGET else 0.5) for a in arts]  # 25 fillers outrank the target
+    return search.Searcher(arts, store=FakeStore(scored))
 
 
 def test_strong_keyword_match_outside_top_20_by_meaning_is_returned():
