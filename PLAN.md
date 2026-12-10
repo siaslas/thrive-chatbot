@@ -57,7 +57,7 @@ Fix what exists first, then add conversation.
 | 8 | `feat/limits` | Usage limits, budget stop, API error handling | Each limit has a test |
 | 9 | `feat/chat-page` | Turn the search page in `app.py` into a chat page, with feedback | Reviewer can hold a conversation in the browser |
 | 10 | `feat/deploy` | Hosting, secrets, monitoring | Nonprofit can use it |
-| 11 | `feat/feedback-storage` | Log each search and its ratings (see Feedback data), add an overall feedback form, behind one storage interface: local file by default, Google Sheet or database when hosted | Each search has an id; result ratings link to it; overall feedback is saved; tests pass with a fake store; no personal data stored |
+| 11 | `feat/feedback-storage` | Log each search and its ratings (see Feedback data), add an overall feedback form, behind one storage interface: local file by default, Postgres (Supabase proposed) when hosted | Each search has an id; result ratings link to it; overall feedback is saved; tests pass with a fake store; no personal data stored |
 | 12 | `feat/backend-api` | Python (FastAPI) backend around the existing search: search and feedback endpoints, CORS for the site, server-side rate limits, key and settings kept in the backend | Endpoints work and are tested locally; limits are enforced on the server |
 | 13 | `feat/site-integration` | Fork `thrive-search` as a staging site; add the search page or button (placement decided) that calls the backend, with thumbs on each result and the overall feedback form; deploy the backend and the staging site | A tester can use it from a link without running any code, and their feedback appears in the store |
 | 14 | `docs/submission-design` | Design note for contributor submissions: access levels, sign-in, review workflow, where submissions are stored, reviewer capacity and pending limits, a Status column on the live sheet | Design approved by the people who own the data |
@@ -98,8 +98,11 @@ Goal: learn how useful the search is from real users, and keep every rating tied
 - Every row has its own id. The same query typed twice is two searches, and the rating itself is never part of a key.
 - No names, emails or IP addresses. Session ids are random and anonymous. Results are reported as aggregate counts
   (see `docs/resume-target.md`).
-- Storage sits behind one interface: the local file by default, a Google Sheet for the pilot, a database if volume
-  grows. Tests use a fake store.
+- Storage sits behind one interface: the local file by default, and Postgres when hosted (Supabase proposed, 9 Dec). The
+  data is relational (search, then ratings per result), SQL gives the rates by rank directly, and the same service can
+  later provide sign-in for contributors (iteration 15). A Google Sheet is not the main store: the Sheets API limits
+  writes per minute and cannot enforce one rating per search and article. An optional Sheet export can let the team
+  read the data. Tests use a fake store.
 
 ## Literature review submissions (proposed 9 Dec)
 
@@ -136,7 +139,8 @@ Goal: let trusted organizations add literature reviews without overloading the i
 - [ ] Is logging queries and ratings acceptable, and what disclaimer do users see?
 - [ ] On the Thrive site, a button or a separate page for the chatbot?
 - [ ] Which free host runs the backend, and who maintains it after this semester?
-- [ ] Where is feedback stored for the pilot: a Google Sheet or a database?
+- [ ] Confirm Postgres on Supabase for feedback: who owns the account, and is the free plan enough? Free projects are
+      paused after a week of low activity (a daily ping or the paid plan avoids it). See https://supabase.com/pricing.
 - [ ] Contributor submissions: which trusted organizations are invited first, and how do contributors sign in?
 - [ ] How many submissions can the reviewers handle per week? This sets the pending and daily limits.
 - [ ] Which sheet is the source of truth for the live library and for new submissions (Live or Master), and who adds the
