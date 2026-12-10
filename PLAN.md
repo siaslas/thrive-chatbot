@@ -60,10 +60,13 @@ Fix what exists first, then add conversation.
 | 11 | `feat/feedback-storage` | Log each search and its ratings (see Feedback data), add an overall feedback form, behind one storage interface: local file by default, Google Sheet or database when hosted | Each search has an id; result ratings link to it; overall feedback is saved; tests pass with a fake store; no personal data stored |
 | 12 | `feat/backend-api` | Python (FastAPI) backend around the existing search: search and feedback endpoints, CORS for the site, server-side rate limits, key and settings kept in the backend | Endpoints work and are tested locally; limits are enforced on the server |
 | 13 | `feat/site-integration` | Fork `thrive-search` as a staging site; add the search page or button (placement decided) that calls the backend, with thumbs on each result and the overall feedback form; deploy the backend and the staging site | A tester can use it from a link without running any code, and their feedback appears in the store |
+| 14 | `docs/submission-design` | Design note for contributor submissions: access levels, sign-in, review workflow, where submissions are stored, reviewer capacity and pending limits, a Status column on the live sheet | Design approved by the people who own the data |
+| 15 | `feat/submissions` | Invite-only contributor accounts, a submission form that saves to a staging store, automatic checks, a way for reviewers to approve or send back (a Sheet view is fine to start), and a publish step; the chatbot loads only Published rows | Each access level and each check has a test; nothing reaches the live library without approval |
 
-**Order (proposed 9 Dec).** Iterations 11 to 13 are added after 10 and not renumbered, so existing references stay valid.
+**Order (proposed 9 Dec).** Iterations 11 to 15 are added after 10 and not renumbered, so existing references stay valid.
 The first release to real users is the existing search: iterations 1 to 5, then 11 to 13, then the conversation work
 (6 to 10). Iteration 9 will build the chat interface inside the site from iteration 13, not in Streamlit; revisit it then.
+Contributor submissions (14, 15) come after the pilot and need the data owners; they do not block it.
 
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
@@ -98,6 +101,29 @@ Goal: learn how useful the search is from real users, and keep every rating tied
 - Storage sits behind one interface: the local file by default, a Google Sheet for the pilot, a database if volume
   grows. Tests use a fake store.
 
+## Literature review submissions (proposed 9 Dec)
+
+Goal: let trusted organizations add literature reviews without overloading the internal reviewers. Submissions are
+**not** open to the public. Searching and rating stay open to everyone, with no account.
+
+| Access level | Who | Can do |
+| --- | --- | --- |
+| Reader | Anyone | Search, rate results, give overall feedback |
+| Contributor | An invited member of a trusted organization | Submit reviews to the staging area; see their own submissions and their status |
+| Reviewer | Internal member | Approve, reject or send back a submission with notes; a second reviewer checks submissions from new contributors |
+| Admin | A few internal members | Invite and remove accounts, publish approved rows, set limits |
+
+- **Flow:** Draft, Submitted, Needs changes, Approved, Published, Archived (from the Data Notes tab). Submissions go to a
+  staging store, never straight into the live sheet. Approved rows are copied into the live library, and the chatbot
+  loads only Published rows.
+- **Preventing pile-ups:** invite-only accounts; a cap on pending submissions per contributor and on submissions per
+  day, set from how many reviews the reviewers can handle in a week; automatic checks first (required fields filled,
+  link opens, no duplicate link or title, sensible lengths) so reviewers only see complete submissions.
+- **Safety:** submitted text is data, never instructions (it will end up in model prompts); a person approves every
+  row, and any automatic or Claude-assisted check only flags; record who submitted, who approved and when.
+- **Sign-in:** to decide in iteration 14, preferably an existing provider with an invite list (for example Google
+  sign-in) rather than building passwords. The same accounts could later support per-user usage limits.
+
 ## Open decisions
 
 - [ ] Which Claude plan does the nonprofit have, how many seats, and who is an Owner?
@@ -111,5 +137,7 @@ Goal: learn how useful the search is from real users, and keep every rating tied
 - [ ] On the Thrive site, a button or a separate page for the chatbot?
 - [ ] Which free host runs the backend, and who maintains it after this semester?
 - [ ] Where is feedback stored for the pilot: a Google Sheet or a database?
-- [ ] Later: let the public submit literature reviews through a form with a review step (Draft to Published)? It needs
-      its own design with the people who own the data.
+- [ ] Contributor submissions: which trusted organizations are invited first, and how do contributors sign in?
+- [ ] How many submissions can the reviewers handle per week? This sets the pending and daily limits.
+- [ ] Which sheet is the source of truth for the live library and for new submissions (Live or Master), and who adds the
+      Status column?
