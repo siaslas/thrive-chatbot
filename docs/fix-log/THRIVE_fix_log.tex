@@ -70,12 +70,12 @@ could not be run while writing, so they show the shape of the problem and not me
 
 \medskip
 \textbf{All four fixes together.} On 12 December 2026 they were combined in a temporary copy (Python 3.11.9,
-cached sheet): 61 tests passed, recall@5 15/15 and no-match 3/3. None is merged yet.
+cached sheet): 61 tests passed, recall@5 15/15 and no-match 3/3.
 
 \tableofcontents
 
 % ======================================================================
-\fixheader{1}{Keyword matches dropped}{fix/keyword-matches}{952fd55}{Pushed to the fork; no pull request yet; awaiting review}
+\fixheader{1}{Keyword matches dropped}{fix/keyword-matches}{952fd55}{Built; awaiting review}
 \bugline{A strong keyword match was silently dropped if it ranked below 20th by meaning, because it had no meaning score and the filter counted it as 0.}
 
 \subsection*{The problem}
@@ -137,11 +137,11 @@ New file \texttt{tests/test\_keyword\_matches.py}, using a fake store so no mode
   \item The result label can now say ``keyword'' for a match ranked beyond 20th by keywords (display only).
   \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
         maintainer ran the full suite and the evaluation on the Mac on the later branches that contain
-        this fix (Fixes 2 and 3): all tests passed, 15/15 and 3/3. CI has not run on this branch.
+        this fix (Fixes 2 and 3): all tests passed, 15/15 and 3/3.
 \end{itemize}
 
 % ======================================================================
-\fixheader{2}{Same-titled articles confused}{fix/title-lookup}{64fba81}{Pushed to the fork; no pull request yet; awaiting review}
+\fixheader{2}{Same-titled articles confused}{fix/title-lookup}{64fba81}{Built; awaiting review}
 \bugline{Search matched results back to articles by title, so for the 14 titles shared by two articles, one article of each pair could never be shown.}
 
 \subsection*{The problem}
@@ -207,11 +207,11 @@ second copy can rank first. All three failed before the fix. The fake store in
         data question to check in the sheet, not a search bug.
   \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
         maintainer ran the full suite and the evaluation on this branch on the Mac: 28 tests passed,
-        recall@5 15/15 and no-match 3/3. CI has not run on this branch.
+        recall@5 15/15 and no-match 3/3.
 \end{itemize}
 
 % ======================================================================
-\fixheader{3}{Real questions answered with the introduction}{fix/about-detection}{440a014}{Pushed to the fork; \textbf{on hold} (keep, delete or redo is undecided)}
+\fixheader{3}{Real questions answered with the introduction}{fix/about-detection}{440a014}{Built; \textbf{on hold} (keep, delete or redo is undecided)}
 \bugline{Any message that merely \emph{started} with ``hi'', ``help'' or ``how do I'' got the canned introduction instead of a search, so real questions such as ``help for homeless veterans'' were never searched.}
 
 \subsection*{The problem}
@@ -275,14 +275,14 @@ old bug.
         answered with the introduction. That is a deliberate trade-off, not a bug.
   \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
         maintainer ran the full suite and the evaluation on this branch on the Mac: 53 tests passed,
-        recall@5 15/15 and no-match 3/3. CI has not run on this branch.
+        recall@5 15/15 and no-match 3/3.
   \item This fix is \textbf{on hold}. Once Claude handles the conversation (iteration 7) the shortcut may
         no longer be needed; the open question is whether to keep it, delete it or fold it into the
         conversation prompt.
 \end{itemize}
 
 % ======================================================================
-\fixheader{4}{A bad download overwrites the cached sheet}{fix/cache-validation}{f0b8718}{Pushed to the fork; no pull request yet; awaiting review}
+\fixheader{4}{A bad download overwrites the cached sheet}{fix/cache-validation}{f0b8718}{Built; awaiting review}
 \bugline{A download that succeeded but was not the sheet (a Google sign-in page, an empty body, renamed headers) was saved over the cached copy before anyone checked it, so the app crashed on every start, even offline.}
 
 \subsection*{The problem}
@@ -365,7 +365,7 @@ pass); after it, all 19 in the file pass. Together with \texttt{tests/test\_answ
   \item An already damaged cache is not repaired; delete it and refresh once.
   \item \texttt{tests/test\_search.py} and \texttt{scripts/eval.py} were not run while writing. On 9 December
         the maintainer ran the full suite and the evaluation on this branch on the Mac: 30 tests passed,
-        recall@5 15/15 and no-match 3/3. CI has not run on this branch.
+        recall@5 15/15 and no-match 3/3.
 \end{itemize}
 
 % ======================================================================
@@ -377,6 +377,6 @@ Copy one of the entries above and fill in the same pieces, in the same order:
   \item \verb|\bugline{...}| with the bug in one sentence
   \item The problem, an example table, the fix, what it allows now, tests, and what is not changed
 \end{enumerate}
-Update the status line when a branch is pushed, reviewed or merged.
+Update the status line when a fix is reviewed, put on hold or dropped.
 
 \end{document}
