@@ -1,0 +1,382 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage[colorlinks=true,linkcolor=blue!50!black]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  commentstyle=\color{gray},
+  keywordstyle=\color{blue!60!black},
+  frame=single,
+  rulecolor=\color{gray!60},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false
+}
+
+% ---- Entry template (every fix uses the same pieces, in this order) ----
+\newcommand{\fixheader}[5]{% number, title, branch, commit, status
+  \clearpage
+  \section{Fix #1: #2}
+  \begin{tabular}{@{}ll}
+    \textbf{Branch:} & \texttt{#3}\\
+    \textbf{Commit:} & \texttt{#4}\\
+    \textbf{Status:} & #5\\
+  \end{tabular}
+}
+\newcommand{\bugline}[1]{%
+  \par\medskip
+  \noindent\fcolorbox{red!50!black}{red!6}{\parbox{0.96\textwidth}{\textbf{Bug in one sentence.} #1}}
+  \par\medskip
+}
+
+\title{THRIVE Chatbot: Fix Log}
+\author{Review notes, one entry per fix}
+\date{Started 9 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{How to read this log}
+Every entry has the same parts: the bug in one sentence, what the problem is, an example
+walked through stage by stage, the fix, what it allows now, how it was tested, and what it does
+\emph{not} change. Scores in the example tables are \textbf{illustrative}: the embedding model
+could not be run while writing, so they show the shape of the problem and not measured values.
+
+\medskip
+\textbf{How a search works (background for every entry).}
+\begin{enumerate}
+  \item The query is turned into a list of numbers (an embedding) and compared with every
+        article's numbers. This is the \emph{meaning search}; Chroma stores the numbers.
+  \item Separately, the main words of the query are scored against each article's text. This is
+        the \emph{keyword search} (BM25); it does not use Chroma.
+  \item The best 20 of each list are merged into one ranking. An article in both lists gets one
+        entry with the points from both.
+  \item A \emph{filter} keeps an article if its meaning score is at least 0.30, or if it is one
+        of the top 3 keyword matches with a meaning score of at least 0.18.
+  \item The survivors are sorted, and the top 5 are shown.
+\end{enumerate}
+
+\medskip
+\textbf{All four fixes together.} On 12 December 2026 they were combined in a temporary copy (Python 3.11.9,
+cached sheet): 61 tests passed, recall@5 15/15 and no-match 3/3. None is merged yet.
+
+\tableofcontents
+
+% ======================================================================
+\fixheader{1}{Keyword matches dropped}{fix/keyword-matches}{952fd55}{Pushed to the fork; no pull request yet; awaiting review}
+\bugline{A strong keyword match was silently dropped if it ranked below 20th by meaning, because it had no meaning score and the filter counted it as 0.}
+
+\subsection*{The problem}
+Without an area selected, the meaning search asked Chroma for only the top 20 articles. The filter
+(step 4 above) then looked up each article's meaning score in that list. An article found by
+keywords but ranked below 20th by meaning was not in the list, so it had \emph{no} score, and the
+code treated that as 0. Zero fails both filter rules, so the article disappeared even though its
+real score might have passed. When an area was selected the code already scored every article, so
+the bug appeared only without an area filter.
+
+\subsection*{Example (illustrative)}
+Query: \emph{``PRR law''}. The article \emph{``Sentencing Repeat Offenders of Violent and Serious
+Crime in Florida (PRR)''} is called X. Assume X has a meaning score of 0.34 and ranks 27th of 451,
+and ranks 1st by keywords because ``PRR'' appears in its title and text.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Meaning search & Top 20 only; X (27th) is not in the list & All 451 scored; X has 0.34\\
+Keyword search & X ranks 1st & Same\\
+Merge & X is added from the keyword list & Same\\
+Filter & No score found, counted as 0; fails both rules; \textbf{dropped} & Score 0.34 is at least 0.30; \textbf{kept}\\
+Top 5 & Five general law articles & X lands in the top few\\
+You see & No PRR article, and no sign it was missed & The PRR article with its matching sentence\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{The fix}
+One line in \texttt{search.py}: ask for a meaning score for every article. Rank fusion still uses
+only the top 20 of each list.
+\begin{lstlisting}
+# before
+fetch = len(self.articles) if categories else config.CANDIDATES
+# after
+fetch = len(self.articles)
+\end{lstlisting}
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item A keyword match ranked below 20th by meaning is judged on its real meaning score.
+  \item Exact names, acronyms and rare terms (which embeddings handle poorly) can reach the results.
+\end{itemize}
+
+\subsection*{Tests}
+New file \texttt{tests/test\_keyword\_matches.py}, using a fake store so no model is needed:
+\begin{enumerate}
+  \item A strong keyword match below 20th by meaning is returned (failed before the fix).
+  \item A keyword match unrelated by meaning is still dropped (the filter is not loosened).
+  \item A keyword match is still returned when an area is selected.
+\end{enumerate}
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item The filter thresholds (0.30 and 0.18) are unchanged; tuning them needs real user questions.
+  \item The result label can now say ``keyword'' for a match ranked beyond 20th by keywords (display only).
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
+        maintainer ran the full suite and the evaluation on the Mac on the later branches that contain
+        this fix (Fixes 2 and 3): all tests passed, 15/15 and 3/3. CI has not run on this branch.
+\end{itemize}
+
+% ======================================================================
+\fixheader{2}{Same-titled articles confused}{fix/title-lookup}{64fba81}{Pushed to the fork; no pull request yet; awaiting review}
+\bugline{Search matched results back to articles by title, so for the 14 titles shared by two articles, one article of each pair could never be shown.}
+
+\subsection*{The problem}
+An earlier fix (the duplicate-ID fix) made the data loader keep two articles with the same title
+as separate entries, each with its own ID, and all 451 are stored in Chroma. But when Chroma
+returned a match, \texttt{search.py} found the article by comparing \emph{titles} and took the
+first one. For a pair A and B with the same title, a match on B was credited to A. B could never
+appear, and A could appear carrying a score that belonged to B.
+
+\subsection*{Example}
+Two different articles are both titled \emph{``The Business of Childcare and Early Learning in
+Orange County''} (A and B, with different links and summaries). Assume B is the better match for the query.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Chroma returns & B (strong) and A (weaker) & Same\\
+Match to article & Both results map to A, the first article with that title & B maps to B, A maps to A (by ID)\\
+Scores & A holds one of the two scores; B has none & Each keeps its own\\
+You see & A only; B is missing & Both, with B ranked higher\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{The fix}
+In \texttt{\_semantic}, use the ID that Chroma returns with each result instead of searching by title.
+\begin{lstlisting}
+# before
+art_id = next((i for i, a in self.articles.items()
+               if a.title == doc.metadata["title"]), None)
+if art_id:
+    out.append((art_id, 1.0 - float(dist)))
+# after
+if doc.id in self.articles:
+    out.append((doc.id, 1.0 - float(dist)))
+\end{lstlisting}
+An ID that is not in the article list (a stale index) is skipped, as an unknown title was before.
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item Both articles of a same-titled pair can be returned, each with its own score.
+  \item The better-matching copy can rank first, even if it is the second one in the sheet.
+\end{itemize}
+
+\subsection*{Tests}
+New file \texttt{tests/test\_title\_lookup.py}: both copies returned; each keeps its own score; the
+second copy can rank first. All three failed before the fix. The fake store in
+\texttt{test\_keyword\_matches.py} now supplies IDs like the real one.
+
+\subsection*{Checked before relying on it}
+\begin{itemize}
+  \item The pinned \texttt{langchain-chroma==1.1.0} returns the stored ID on each result.
+  \item In the real \texttt{chroma\_db}, all 451 stored IDs match the 451 article IDs exactly.
+\end{itemize}
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item Two pairs (``Carbon inequality kills'' and ``Healthcare 3.0'') have no links and differ in
+        one field each, so they may be one article entered twice. Both will now show up. That is a
+        data question to check in the sheet, not a search bug.
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
+        maintainer ran the full suite and the evaluation on this branch on the Mac: 28 tests passed,
+        recall@5 15/15 and no-match 3/3. CI has not run on this branch.
+\end{itemize}
+
+% ======================================================================
+\fixheader{3}{Real questions answered with the introduction}{fix/about-detection}{440a014}{Pushed to the fork; \textbf{on hold} (keep, delete or redo is undecided)}
+\bugline{Any message that merely \emph{started} with ``hi'', ``help'' or ``how do I'' got the canned introduction instead of a search, so real questions such as ``help for homeless veterans'' were never searched.}
+
+\subsection*{The problem}
+Before searching, \texttt{search.py} checks whether the message is a greeting or a ``what is this?''
+question, and if so returns one fixed introduction (\texttt{ABOUT\_TEXT}) without touching the articles.
+The check only looked at the \emph{start} of the message, so a real question that began with one of
+those words was treated as a greeting. The word \emph{help} made it worse, because ``help for\ldots'' is a
+natural way to ask for resources.
+
+\subsection*{Example}
+Query: \emph{``help for homeless veterans''}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{6.2cm}p{6.2cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Greeting check & Message starts with ``help''; \textbf{counted as a greeting} & The whole message must be a greeting; ``help for homeless veterans'' is not\\
+Search & Never runs & Runs as normal\\
+You see & The fixed introduction, no articles & The matching articles\\
+\bottomrule
+\end{tabular}
+\end{center}
+The same happened to ``how do I find affordable housing'', ``hi, I need housing resources'' and
+``how does eviction affect health?''.
+
+\subsection*{The fix}
+The pattern now has to match the \emph{whole} message, and a small helper ignores case and
+punctuation first.
+\begin{lstlisting}
+def is_about_query(query: str) -> bool:
+    plain = " ".join(re.sub(r"[^a-z0-9]+", " ", query.lower()).split())
+    return bool(ABOUT_PATTERN.match(plain))
+
+# in Searcher.search
+if is_about_query(query):          # was: ABOUT_PATTERN.match(query)
+    return SearchResult("about", [], ABOUT_TEXT)
+\end{lstlisting}
+The pattern ends with \texttt{\$}, so ``hi'', ``Hello!'', ``hey there'', ``Help me'', ``what is this'',
+``how do I use this'', ``what can you do'' and ``who are you'' still get the introduction.
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item Questions that start like a greeting or a help request are searched.
+  \item Plain greetings and ``what is this?'' questions still get the free, instant introduction.
+\end{itemize}
+
+\subsection*{Tests}
+New file \texttt{tests/test\_about\_detection.py}, no model needed: 14 greeting and ``about'' phrasings
+must get the introduction; 10 real questions must not; one end-to-end test checks that a real question
+is searched while ``hi'' still returns the introduction. The 25 cases pass on this branch (run in a
+throwaway copy, Python 3.10) and all fail against the previous \texttt{search.py}, mainly because
+\texttt{is\_about\_query} did not exist there; the 10 real-question cases are the ones that show the
+old bug.
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item The introduction text itself is unchanged.
+  \item A greeting followed by a question, such as ``hi, what is this?'', is now searched and not
+        answered with the introduction. That is a deliberate trade-off, not a bug.
+  \item The real-model tests and \texttt{scripts/eval.py} were not run while writing. On 9 December the
+        maintainer ran the full suite and the evaluation on this branch on the Mac: 53 tests passed,
+        recall@5 15/15 and no-match 3/3. CI has not run on this branch.
+  \item This fix is \textbf{on hold}. Once Claude handles the conversation (iteration 7) the shortcut may
+        no longer be needed; the open question is whether to keep it, delete it or fold it into the
+        conversation prompt.
+\end{itemize}
+
+% ======================================================================
+\fixheader{4}{A bad download overwrites the cached sheet}{fix/cache-validation}{f0b8718}{Pushed to the fork; no pull request yet; awaiting review}
+\bugline{A download that succeeded but was not the sheet (a Google sign-in page, an empty body, renamed headers) was saved over the cached copy before anyone checked it, so the app crashed on every start, even offline.}
+
+\subsection*{The problem}
+The sheet lives in Google Sheets. The app downloads it as a CSV and keeps a saved copy in
+\texttt{data/cache/thrive.csv} so it still works offline. \texttt{fetch\_csv\_text} in \texttt{data.py}
+saved the download as soon as the web request reported success, and only read the text afterwards. It
+fell back to the saved copy only when the request itself failed (no internet, an error status). A
+``successful'' answer that is not your data (HTTP 200) went straight over the good copy.
+
+\subsection*{Example}
+Someone turns off the sheet's public sharing. Google still answers 200, but with a ``Sign in'' web
+page instead of rows. The numbers below were measured on a copy of the real cache, with the download
+faked, in a temporary folder (the project's own cache was not touched).
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{3.2cm}p{5.6cm}p{5.6cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Before the fix} & \textbf{After the fix}\\
+\midrule
+Download & Sign-in page, status 200 & Same\\
+Saved copy & \textbf{Overwritten}: 538,076 characters become 68 & Kept: the page is checked first and rejected\\
+Reading the sheet & Fails with \texttt{SheetFormatError} & Reads the saved copy; a warning is logged\\
+Next start, offline & Fails again; the good copy is gone & Works from the saved copy\\
+\bottomrule
+\end{tabular}
+\end{center}
+The same happened with an empty body (the copy became 0 characters) and with renamed column
+headers (15 characters).
+
+\subsection*{The fix}
+The text is parsed \emph{before} it is saved, and it must give at least one article. If the check or
+the download fails, the saved copy is used and left alone; with no saved copy the error is raised and
+nothing is written.
+\begin{lstlisting}
+def check_sheet_text(csv_text):
+    try:
+        articles = parse_csv_text(csv_text)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError) as err:
+        raise SheetFormatError(...) from err
+    if not articles:
+        raise SheetFormatError("The downloaded sheet has no articles.")
+
+# in fetch_csv_text, after raise_for_status()
+check_sheet_text(resp.text)          # new: validate before saving
+config.CACHE_PATH.write_text(resp.text, encoding="utf-8")
+...
+except (requests.RequestException, SheetFormatError) as err:   # was: RequestException
+    if config.CACHE_PATH.exists():
+        logger.warning("... using the cached copy.")
+        return config.CACHE_PATH.read_text(encoding="utf-8")
+    raise
+\end{lstlisting}
+
+\subsection*{What it allows now}
+\begin{itemize}
+  \item A broken or changed sheet can no longer destroy the saved copy; the app keeps working from it.
+  \item A first run with no saved copy and a bad download fails with a clear message and writes nothing.
+  \item The reason for falling back is written to the log instead of being silent.
+\end{itemize}
+
+\subsection*{Tests}
+Eight new test cases in \texttt{tests/test\_data.py} (19 in that file now). They use a fake download
+and a temporary cache folder, so there is no network and no paid API. Four invalid bodies (sign-in
+page, empty, renamed headers, headers with no rows) must leave the saved copy unchanged and still
+load; an invalid download with no saved copy must raise and write nothing; a warning must be logged.
+Two guard tests check behaviour that must not change: a valid download is saved and returned, and a
+network error still falls back to the saved copy. Before the fix, 6 of the 8 fail (the two guards
+pass); after it, all 19 in the file pass. Together with \texttt{tests/test\_answer.py}, 22 tests pass
+(run in the Claude workspace, Python 3.10).
+
+\subsection*{Not changed, and still to verify}
+\begin{itemize}
+  \item A download that is valid but incomplete (for example cut off after 10 rows) still passes the check.
+        Catching that would need a minimum-size rule, which this fix does not add.
+  \item The write is not atomic; a crash mid-write could still leave a partial file.
+  \item The fallback is only logged. The page does not tell users the sheet could not be refreshed, so a
+        permanently renamed header would be easy to miss.
+  \item The sheet text is now parsed twice on a refresh (once to check, once to load). It is small.
+  \item An already damaged cache is not repaired; delete it and refresh once.
+  \item \texttt{tests/test\_search.py} and \texttt{scripts/eval.py} were not run while writing. On 9 December
+        the maintainer ran the full suite and the evaluation on this branch on the Mac: 30 tests passed,
+        recall@5 15/15 and no-match 3/3. CI has not run on this branch.
+\end{itemize}
+
+% ======================================================================
+\clearpage
+\section*{Adding the next entry}
+Copy one of the entries above and fill in the same pieces, in the same order:
+\begin{enumerate}
+  \item \verb|\fixheader{number}{title}{branch}{commit}{status}|
+  \item \verb|\bugline{...}| with the bug in one sentence
+  \item The problem, an example table, the fix, what it allows now, tests, and what is not changed
+\end{enumerate}
+Update the status line when a branch is pushed, reviewed or merged.
+
+\end{document}
