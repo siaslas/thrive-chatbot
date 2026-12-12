@@ -100,8 +100,7 @@ Goal: learn how useful the search is from real users, and keep every rating tied
 - **Overall feedback** (key `feedback_id`): session id, time, "Did you find what you were looking for?" (yes, partly,
   no) and an optional comment. It becomes one rating per conversation once iteration 7 exists.
 - Every row has its own id. The same query typed twice is two searches, and the rating itself is never part of a key.
-- No names, emails or IP addresses. Session ids are random and anonymous. Results are reported as aggregate counts
-  (see `docs/resume-target.md`).
+- No names, emails or IP addresses. Session ids are random and anonymous. Results are reported as aggregate counts.
 - Storage sits behind one interface: the local file by default, and Postgres when hosted (Supabase proposed, 9 Dec). The
   data is relational (search, then ratings per result), SQL gives the rates by rank directly, and the same service can
   later provide sign-in for contributors (iteration 15). A Google Sheet is not the main store: the Sheets API limits

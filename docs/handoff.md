@@ -68,8 +68,6 @@ four is merged into `main`.
 
 ## Next steps
 
-(Each iteration: also update the tracker in `docs/resume-target.md`; see `AGENTS.md`.)
-
 1. Open pull requests on the fork for the fixes, so CI runs and they can be reviewed. Merge fix 1 first, then 2,
    then 3 (they are stacked); fix 4 can go at any time. Do not push branch code straight onto `main`.
 2. Decide on fix 3 (see above). Then iteration 5 (`fix/evaluation`) in `PLAN.md`.
