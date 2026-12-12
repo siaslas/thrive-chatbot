@@ -130,6 +130,9 @@ Goal: let trusted organizations add literature reviews without overloading the i
 - **Sign-in:** to decide in iteration 14, preferably an existing provider with an invite list (for example Google
   sign-in) rather than building passwords. The same accounts could later support per-user usage limits.
 
+**Progress:** iteration 4 is on `fix/cache-validation`, cut from `main` because it only changes `data.py`
+(not stacked on the `search.py` fixes). Built and tested with fake data; not pushed, awaiting review.
+
 ## Open decisions
 
 - [ ] Which Claude plan does the nonprofit have, how many seats, and who is an Owner?

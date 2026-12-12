@@ -1,6 +1,7 @@
 """Load the Thrive article sheet and turn it into clean Article records."""
 import hashlib
 import io
+import logging
 import re
 from dataclasses import dataclass, field
 
@@ -8,6 +9,8 @@ import pandas as pd
 import requests
 
 from . import config
+
+logger = logging.getLogger(__name__)
 
 
 class SheetFormatError(ValueError):
@@ -160,17 +163,37 @@ def parse_csv_text(csv_text: str) -> list[Article]:
     return list(articles.values())
 
 
+def check_sheet_text(csv_text: str) -> None:
+    """Raise SheetFormatError unless the text parses into at least one article.
+
+    A download can succeed (HTTP 200) and still not be the sheet, for example a Google sign-in page, an
+    empty body or a sheet whose headers changed. Such text must never replace the cached copy.
+    """
+    try:
+        articles = parse_csv_text(csv_text)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError) as err:
+        raise SheetFormatError(f"The downloaded sheet could not be read as a table: {err}") from err
+    if not articles:
+        raise SheetFormatError("The downloaded sheet has no articles.")
+
+
 def fetch_csv_text(url: str = config.SHEET_URL, timeout: int = 30) -> str:
-    """Download the sheet; on failure fall back to the cached copy so the app still works offline."""
+    """Download the sheet and cache it, but only if it is valid.
+
+    If the download fails or is not a valid sheet, fall back to the cached copy so the app still works
+    (and leave the cache untouched). With no cached copy, raise the error.
+    """
     try:
         resp = requests.get(url, timeout=timeout)
         resp.raise_for_status()
         resp.encoding = "utf-8"
+        check_sheet_text(resp.text)  # validate before saving
         config.CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         config.CACHE_PATH.write_text(resp.text, encoding="utf-8")
         return resp.text
-    except requests.RequestException:
+    except (requests.RequestException, SheetFormatError) as err:
         if config.CACHE_PATH.exists():
+            logger.warning("Could not use the downloaded sheet (%s); using the cached copy.", err)
             return config.CACHE_PATH.read_text(encoding="utf-8")
         raise
 
