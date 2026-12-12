@@ -1,7 +1,7 @@
 # Plan: THRIVE chatbot v2
 
-Last updated: 2026-12-12. Status: iterations 1 to 4 (fixes to the existing code) are built and pushed to the fork;
-none is merged and none has a pull request. Iterations 5 to 10 are not started, so no v2 conversation feature exists yet.
+Last updated: 2026-12-12. Status: iterations 1 to 4 (fixes to the existing code) are built. Iterations 5 to 10 are
+not started, so no v2 conversation feature exists yet.
 
 ## Goal
 
@@ -71,22 +71,31 @@ Contributor submissions (14, 15) come after the pilot and need the data owners; 
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
 
-The CI workflow and review guide are merged into `main` and pushed to the fork. CI passed on `main` on 9 December.
-
 **Progress (12 Dec):**
 
-- Iteration 1, `fix/keyword-matches`: pushed, awaiting review.
-- Iteration 2, `fix/title-lookup`: pushed, awaiting review. Cut from iteration 1.
-- Iteration 3, `fix/about-detection`: pushed, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
-- Iteration 4, `fix/cache-validation`: pushed, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
+- Iteration 1, `fix/keyword-matches`: built, awaiting review.
+- Iteration 2, `fix/title-lookup`: built, awaiting review. Cut from iteration 1.
+- Iteration 3, `fix/about-detection`: built, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
+- Iteration 4, `fix/cache-validation`: built, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
 
 Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
 `docs/fix-log/THRIVE_fix_log.pdf` (on `docs/fix-log`).
 
+`docs/fix-log` also holds this plan and the `/wrap-up` skill. It and `fix/cache-validation` are cut from `main`.
+
 **Tested after the fixes:** the maintainer ran the full suite and `scripts/eval.py` on fix branches 2, 3 and 4 on
 9 December; all passed and matched the baseline. On 12 December, with all four fixes combined in a temporary copy
-(Python 3.11.9, cached sheet): 61 tests passed, recall@5 15/15, correct "no match" 3/3. CI has not run on any fix
-branch, because it runs only for pull requests and pushes to `main`.
+(Python 3.11.9, cached sheet): 61 tests passed, recall@5 15/15, correct "no match" 3/3. That score still counts
+"Best pizza restaurant in Orlando" as a pass although it returns articles; iteration 5 is meant to fix this.
+
+## Next steps
+
+1. Open pull requests on the fork for the fixes, so CI runs and they can be reviewed. Merge fix 1 first, then 2,
+   then 3 (they are stacked); fix 4 can go at any time. Each fix branch has its own progress line in this file, so
+   expect small conflicts. Do not push branch code straight onto `main`.
+2. Decide on fix 3, then start iteration 5 (`fix/evaluation`).
+3. Continue in the order under Iterations: feedback, backend and site integration (11 to 13), then the
+   conversation work (6 to 10).
 
 ## Feedback data (proposed 9 Dec)
 
@@ -132,6 +141,11 @@ Goal: let trusted organizations add literature reviews without overloading the i
 
 ## Open decisions
 
+- [ ] Fix 3 (`fix/about-detection`): keep, delete or redo? Suggested: keep for now and revisit in iteration 6. It
+      saves a paid call per greeting; deleting it would not affect fixes 1 and 2.
+- [ ] How should later fixes be sequenced into `upstream`, which has its own PRs #1 and #2? Ask its owner.
+- [ ] Check the sheet: "Carbon inequality kills" and "Healthcare 3.0" may each be one article entered twice (no
+      links, one field differs).
 - [ ] Which Claude plan does the nonprofit have, how many seats, and who is an Owner?
 - [ ] Expected users per day and at peak?
 - [ ] Do users sign in? Per-user limits are easy to get around without it.
