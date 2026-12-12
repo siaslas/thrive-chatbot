@@ -20,6 +20,9 @@ Build on the existing modules. Do not rewrite or replace them without proposing 
 - Do not commit to `main`, push, merge or open a pull request unless asked.
 - For anything that changes the design, propose first.
 - Update the status and decisions in `PLAN.md` at the end of each iteration.
+- After each fix, add an entry to `docs/fix-log/THRIVE_fix_log.tex`, using the same parts as the existing
+  entries (bug in one sentence, problem, example, fix, what it allows, tests, what is not changed).
+  Rebuild the PDF with `latexmk -pdf` and update an entry's status when its branch is pushed or merged.
 - Say what you ran and what you could not run. Never report an unrun test as passing.
 
 ## Commands (from the project root, Python 3.11)
@@ -46,5 +49,5 @@ The first run downloads an embedding model. See `README.md` for a macOS `pyexpat
 
 ## Code review
 
-A review rulebook (`docs/code-review.md`) and a test workflow exist on the branch
-`origin/ci/pr-review-and-alerts`, not yet on `main`. Reviews happen only when the maintainer asks.
+A review rulebook is in `docs/code-review.md` and a test workflow in `.github/workflows/ci.yml`.
+Reviews happen only when the maintainer asks.
