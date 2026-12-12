@@ -1,7 +1,7 @@
 # Plan: THRIVE chatbot v2
 
-Last updated: 2026-12-09. Status: iterations 1 to 4 (fixes to the existing code) are built; fix 1 is pushed and
-in review, fixes 2 to 4 are local only. Iterations 5 to 10 are not started, so no v2 conversation feature exists yet.
+Last updated: 2026-12-12. Status: iterations 1 to 4 (fixes to the existing code) are built and pushed to the fork;
+none is merged and none has a pull request. Iterations 5 to 10 are not started, so no v2 conversation feature exists yet.
 
 ## Goal
 
@@ -71,18 +71,22 @@ Contributor submissions (14, 15) come after the pilot and need the data owners; 
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
 
-The CI workflow and review guide are merged into local `main` (not yet pushed).
+The CI workflow and review guide are merged into `main` and pushed to the fork. CI passed on `main` on 9 December.
 
-**Progress (9 Dec):**
+**Progress (12 Dec):**
 
 - Iteration 1, `fix/keyword-matches`: pushed, awaiting review.
-- Iteration 2, `fix/title-lookup`: built, not pushed. Cut from iteration 1.
-- Iteration 3, `fix/about-detection`: built, not pushed, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
-- Iteration 4, `fix/cache-validation`: built, not pushed, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
+- Iteration 2, `fix/title-lookup`: pushed, awaiting review. Cut from iteration 1.
+- Iteration 3, `fix/about-detection`: pushed, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
+- Iteration 4, `fix/cache-validation`: pushed, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
 
 Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
-`docs/fix-log/THRIVE_fix_log.pdf` (on `docs/fix-log`). Not yet run after the fixes: the model-based tests,
-`scripts/eval.py`, and CI on the fork.
+`docs/fix-log/THRIVE_fix_log.pdf` (on `docs/fix-log`).
+
+**Tested after the fixes:** the maintainer ran the full suite and `scripts/eval.py` on fix branches 2, 3 and 4 on
+9 December; all passed and matched the baseline. On 12 December, with all four fixes combined in a temporary copy
+(Python 3.11.9, cached sheet): 61 tests passed, recall@5 15/15, correct "no match" 3/3. CI has not run on any fix
+branch, because it runs only for pull requests and pushes to `main`.
 
 ## Feedback data (proposed 9 Dec)
 
