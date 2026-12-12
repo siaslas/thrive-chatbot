@@ -113,7 +113,10 @@ class Searcher:
         if ABOUT_PATTERN.match(query):
             return SearchResult("about", [], ABOUT_TEXT)
 
-        fetch = len(self.articles) if categories else config.CANDIDATES
+        # Score every article by meaning, not just the best CANDIDATES. A keyword match that ranks below
+        # that cut-off would otherwise have no similarity score and be dropped by the filter below.
+        # Only the best CANDIDATES from each list still feed the rank fusion.
+        fetch = len(self.articles)
         sem = self._semantic(query, fetch)
         kw = self._keyword(query, fetch)
         if categories:
