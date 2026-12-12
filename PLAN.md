@@ -1,6 +1,7 @@
 # Plan: THRIVE chatbot v2
 
-Last updated: 2026-12-07. Status: planning. Nothing in v2 is built yet.
+Last updated: 2026-12-12. Status: iterations 1 to 4 (fixes to the existing code) are built and pushed to the fork;
+none is merged and none has a pull request. Iterations 5 to 10 are not started, so no v2 conversation feature exists yet.
 
 ## Goal
 
@@ -14,6 +15,8 @@ and answers only from the library with links to its sources.
 - Use Claude, paid for through the nonprofit's Claude subscription.
 - Limit usage per user to manage load and avoid running out of usage.
 - One branch per major change, in iterations, each reviewed before the next.
+- The first release to real users is the existing search (no Claude key), on the Thrive literature review site, to
+  collect feedback. The Claude conversation follows. (Direction given 9 Dec; confirm with the team.)
 
 ## Claude access (confirm first)
 
@@ -54,11 +57,78 @@ Fix what exists first, then add conversation.
 | 8 | `feat/limits` | Usage limits, budget stop, API error handling | Each limit has a test |
 | 9 | `feat/chat-page` | Turn the search page in `app.py` into a chat page, with feedback | Reviewer can hold a conversation in the browser |
 | 10 | `feat/deploy` | Hosting, secrets, monitoring | Nonprofit can use it |
+| 11 | `feat/feedback-storage` | Log each search and its ratings (see Feedback data), add an overall feedback form, behind one storage interface: local file by default, Postgres (Supabase proposed) when hosted | Each search has an id; result ratings link to it; overall feedback is saved; tests pass with a fake store; no personal data stored |
+| 12 | `feat/backend-api` | Python (FastAPI) backend around the existing search: search and feedback endpoints, CORS for the site, server-side rate limits, key and settings kept in the backend | Endpoints work and are tested locally; limits are enforced on the server |
+| 13 | `feat/site-integration` | Fork `thrive-search` as a staging site; add the search page or button (placement decided) that calls the backend, with thumbs on each result and the overall feedback form; deploy the backend and the staging site | A tester can use it from a link without running any code, and their feedback appears in the store |
+| 14 | `docs/submission-design` | Design note for contributor submissions: access levels, sign-in, review workflow, where submissions are stored, reviewer capacity and pending limits, a Status column on the live sheet | Design approved by the people who own the data |
+| 15 | `feat/submissions` | Invite-only contributor accounts, a submission form that saves to a staging store, automatic checks, a way for reviewers to approve or send back (a Sheet view is fine to start), and a publish step; the chatbot loads only Published rows | Each access level and each check has a test; nothing reaches the live library without approval |
+
+**Order (proposed 9 Dec).** Iterations 11 to 15 are added after 10 and not renumbered, so existing references stay valid.
+The first release to real users is the existing search: iterations 1 to 5, then 11 to 13, then the conversation work
+(6 to 10). Iteration 9 will build the chat interface inside the site from iteration 13, not in Streamlit; revisit it then.
+Contributor submissions (14, 15) come after the pilot and need the data owners; they do not block it.
 
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
 
-Before iteration 1: decide whether to merge `origin/ci/pr-review-and-alerts`.
+The CI workflow and review guide are merged into `main` and pushed to the fork. CI passed on `main` on 9 December.
+
+**Progress (12 Dec):**
+
+- Iteration 1, `fix/keyword-matches`: pushed, awaiting review.
+- Iteration 2, `fix/title-lookup`: pushed, awaiting review. Cut from iteration 1.
+- Iteration 3, `fix/about-detection`: pushed, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
+- Iteration 4, `fix/cache-validation`: pushed, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
+
+Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
+`docs/fix-log/THRIVE_fix_log.pdf` (on `docs/fix-log`).
+
+**Tested after the fixes:** the maintainer ran the full suite and `scripts/eval.py` on fix branches 2, 3 and 4 on
+9 December; all passed and matched the baseline. On 12 December, with all four fixes combined in a temporary copy
+(Python 3.11.9, cached sheet): 61 tests passed, recall@5 15/15, correct "no match" 3/3. CI has not run on any fix
+branch, because it runs only for pull requests and pushes to `main`.
+
+## Feedback data (proposed 9 Dec)
+
+Goal: learn how useful the search is from real users, and keep every rating tied to the search that produced it.
+
+- **Search** (one row per search, key `search_id`): time, anonymous session id, query, area filter, outcome (results,
+  loosely related, no match, about), the article ids shown with their rank, app version. Unrated and no-match searches
+  are logged too, so ratings can be counted against all searches and gaps in the library show up.
+- **Result rating** (key `search_id` + article id): up or down, the result's rank, time, and a copy of the article
+  title (ids of articles with no link change when their text is edited).
+- **Overall feedback** (key `feedback_id`): session id, time, "Did you find what you were looking for?" (yes, partly,
+  no) and an optional comment. It becomes one rating per conversation once iteration 7 exists.
+- Every row has its own id. The same query typed twice is two searches, and the rating itself is never part of a key.
+- No names, emails or IP addresses. Session ids are random and anonymous. Results are reported as aggregate counts.
+- Storage sits behind one interface: the local file by default, and Postgres when hosted (Supabase proposed, 9 Dec). The
+  data is relational (search, then ratings per result), SQL gives the rates by rank directly, and the same service can
+  later provide sign-in for contributors (iteration 15). A Google Sheet is not the main store: the Sheets API limits
+  writes per minute and cannot enforce one rating per search and article. An optional Sheet export can let the team
+  read the data. Tests use a fake store.
+
+## Literature review submissions (proposed 9 Dec)
+
+Goal: let trusted organizations add literature reviews without overloading the internal reviewers. Submissions are
+**not** open to the public. Searching and rating stay open to everyone, with no account.
+
+| Access level | Who | Can do |
+| --- | --- | --- |
+| Reader | Anyone | Search, rate results, give overall feedback |
+| Contributor | An invited member of a trusted organization | Submit reviews to the staging area; see their own submissions and their status |
+| Reviewer | Internal member | Approve, reject or send back a submission with notes; a second reviewer checks submissions from new contributors |
+| Admin | A few internal members | Invite and remove accounts, publish approved rows, set limits |
+
+- **Flow:** Draft, Submitted, Needs changes, Approved, Published, Archived (from the Data Notes tab). Submissions go to a
+  staging store, never straight into the live sheet. Approved rows are copied into the live library, and the chatbot
+  loads only Published rows.
+- **Preventing pile-ups:** invite-only accounts; a cap on pending submissions per contributor and on submissions per
+  day, set from how many reviews the reviewers can handle in a week; automatic checks first (required fields filled,
+  link opens, no duplicate link or title, sensible lengths) so reviewers only see complete submissions.
+- **Safety:** submitted text is data, never instructions (it will end up in model prompts); a person approves every
+  row, and any automatic or Claude-assisted check only flags; record who submitted, who approved and when.
+- **Sign-in:** to decide in iteration 14, preferably an existing provider with an invite list (for example Google
+  sign-in) rather than building passwords. The same accounts could later support per-user usage limits.
 
 ## Open decisions
 
@@ -69,3 +139,12 @@ Before iteration 1: decide whether to merge `origin/ci/pr-review-and-alerts`.
 - [ ] Which model? Decide after comparing quality and cost.
 - [ ] Are conversations stored, for how long, and what are users told?
 - [ ] Deadline?
+- [ ] Is logging queries and ratings acceptable, and what disclaimer do users see?
+- [ ] On the Thrive site, a button or a separate page for the chatbot?
+- [ ] Which free host runs the backend, and who maintains it after this semester?
+- [ ] Confirm Postgres on Supabase for feedback: who owns the account, and is the free plan enough? Free projects are
+      paused after a week of low activity (a daily ping or the paid plan avoids it). See https://supabase.com/pricing.
+- [ ] Contributor submissions: which trusted organizations are invited first, and how do contributors sign in?
+- [ ] How many submissions can the reviewers handle per week? This sets the pending and daily limits.
+- [ ] Which sheet is the source of truth for the live library and for new submissions (Live or Master), and who adds the
+      Status column?
