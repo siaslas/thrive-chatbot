@@ -13,16 +13,23 @@ literature review kept in a public Google Sheet (see `README.md`).
 
 Build on the existing modules. Do not rewrite or replace them without proposing it first.
 
+## Repositories
+
+`origin` is the fork `siaslas/thrive-chatbot`. `upstream` is `carlosdjusino/thrive-chatbot`, which we cannot push to.
+
 ## How we work
 
 - Work in small iterations. Finish one, then **stop for review** before starting the next.
+- The maintainer likes each fix explained before moving on.
 - One branch per major change (`feat/...`, `fix/...`, `docs/...`), cut from `main` unless told otherwise.
 - Do not commit to `main`, push, merge or open a pull request unless asked.
 - For anything that changes the design, propose first.
 - Update the status and decisions in `PLAN.md` at the end of each iteration.
 - After each fix, add an entry to `docs/fix-log/THRIVE_fix_log.tex`, using the same parts as the existing
   entries (bug in one sentence, problem, example, fix, what it allows, tests, what is not changed).
-  Rebuild the PDF with `latexmk -pdf` and update an entry's status when its branch is pushed or merged.
+  Rebuild the PDF with `latexmk -pdf`.
+- Do not record push, pull request, merge or CI status in documents. Git and GitHub already record it.
+  `/wrap-up` runs the end-of-iteration checks.
 - Say what you ran and what you could not run. Never report an unrun test as passing.
 
 ## Commands (from the project root, Python 3.11)
@@ -36,6 +43,9 @@ PYTHONPATH=src .venv/bin/python scripts/eval.py
 ```
 
 The first run downloads an embedding model. See `README.md` for a macOS `pyexpat` workaround.
+
+Where the model cannot be downloaded, rely on the tests that use a fake store and fake embeddings (see
+`tests/test_keyword_matches.py`).
 
 ## Rules
 
