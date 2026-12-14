@@ -27,6 +27,8 @@ Build on the existing modules. Do not rewrite or replace them without proposing 
 - Update the status and decisions in `PLAN.md` at the end of each iteration.
 - After each fix, add an entry to `docs/fix-log/THRIVE_fix_log.md`, using the same parts as the existing
   entries (bug in one sentence, problem, example, fix, what it allows, tests, what is not changed).
+- Keep the fix log with the active code change and include it in `main` and relevant pull requests; do not
+  create a dedicated fix-log branch or worktree.
 - Do not record push, pull request, merge or CI status in documents. Git and GitHub already record it.
   `/wrap-up` runs the end-of-iteration checks.
 - Say what you ran and what you could not run. Never report an unrun test as passing.
@@ -75,3 +77,5 @@ commits, branches, pushes, or pull requests:
 - Keep explanations focused on the current decision; don't list unrelated Git commands or options.
 - For pull requests to `upstream`, reusable skills may be included, but keep the maintainer's workflow
   configuration out: do not include `AGENTS.md`, `PLAN.md`, or `workflow.md` unless explicitly requested.
+- Treat commits and pull requests as the source of truth for change and review history; keep the plan and fix log
+  focused on decisions, next work, and context that commit messages do not capture.

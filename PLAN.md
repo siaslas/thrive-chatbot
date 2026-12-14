@@ -79,10 +79,9 @@ recall@5 15/15, correct "no match" 3/3. These do not cover the problems in itera
 - Iteration 4, `fix/cache-validation`: built and included in the fork's `main`. Cut from `main`, not stacked, because it only changes `data.py`.
 - Iteration 5, `fix/evaluation`: implemented on its own branch and awaiting review. See the new baseline below.
 
-Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
-`docs/fix-log/THRIVE_fix_log.md` (on `docs/fix-log`). This Markdown file is the canonical fix log; do not rebuild a PDF.
-
-`docs/fix-log` also holds this plan and the `/wrap-up` skill. It and `fix/cache-validation` are cut from `main`.
+Iterations 1 to 3 are stacked because they all change `search.py`. The canonical fix log is the Markdown file at
+`docs/fix-log/THRIVE_fix_log.md`. Keep it with the active change, on `main`, and in relevant pull requests; do not
+maintain a separate documentation branch or worktree. Use Git history for commit, branch, review, and merge status.
 
 **Tested after the fixes:** the maintainer ran the full suite and `scripts/eval.py` on fix branches 2, 3 and 4 on
 9 December; all passed and matched the baseline. On 12 December, with all four fixes combined in a temporary copy
