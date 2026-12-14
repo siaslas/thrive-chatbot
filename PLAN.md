@@ -1,6 +1,6 @@
 # Plan: THRIVE chatbot v2
 
-Last updated: 2026-12-14. Status: iterations 1 to 4 (fixes to the existing code) are built. Iterations 5 to 10 are
+Last updated: 2026-12-14. Status: iterations 1 to 5 (fixes to the existing code) are implemented. Iterations 6 to 10 are
 not started, so no v2 conversation feature exists yet.
 
 ## Goal
@@ -73,10 +73,11 @@ recall@5 15/15, correct "no match" 3/3. These do not cover the problems in itera
 
 **Progress (14 Dec):**
 
-- Iteration 1, `fix/keyword-matches`: built, awaiting review.
-- Iteration 2, `fix/title-lookup`: built, awaiting review. Cut from iteration 1.
-- Iteration 3, `fix/about-detection`: built, **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
-- Iteration 4, `fix/cache-validation`: built, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
+- Iteration 1, `fix/keyword-matches`: built and included in the fork's `main`.
+- Iteration 2, `fix/title-lookup`: built and included in the fork's `main`. Cut from iteration 1.
+- Iteration 3, `fix/about-detection`: built and included in the fork's `main`; **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
+- Iteration 4, `fix/cache-validation`: built and included in the fork's `main`. Cut from `main`, not stacked, because it only changes `data.py`.
+- Iteration 5, `fix/evaluation`: implemented on its own branch and awaiting review. See the new baseline below.
 
 Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
 `docs/fix-log/THRIVE_fix_log.md` (on `docs/fix-log`). This Markdown file is the canonical fix log; do not rebuild a PDF.
@@ -86,13 +87,20 @@ Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has 
 **Tested after the fixes:** the maintainer ran the full suite and `scripts/eval.py` on fix branches 2, 3 and 4 on
 9 December; all passed and matched the baseline. On 12 December, with all four fixes combined in a temporary copy
 (Python 3.11.9, cached sheet): 61 tests passed, recall@5 15/15, correct "no match" 3/3. That score still counts
-"Best pizza restaurant in Orlando" as a pass although it returns articles; iteration 5 is meant to fix this.
+"Best pizza restaurant in Orlando" as a pass although it returns articles; iteration 5 corrects the evaluation score,
+while changing the search behavior is separate work.
+
+**New baseline (14 Dec, iteration 5, `main` plus `fix/evaluation`, cached sheet, Python 3.11):** found the right
+article 15/15, ranked first 15/15, mean reciprocal rank 1.00, correctly declined off-topic 2/3. The one failure is
+"Best pizza restaurant in Orlando", which returns articles. The old score hid this. The search is not changed;
+fixing it needs its own iteration.
 
 ## Next steps
 
-1. Decide whether to keep, delete or redo fix 3, then start iteration 5 (`fix/evaluation`).
-2. Continue in the order under Iterations: feedback, backend and site integration (11 to 13), then the
-   conversation work (6 to 10).
+1. Review iteration 5 on `fix/evaluation`, including its fake-search tests and the new evaluation baseline.
+2. After iteration 5 is accepted, continue in the proposed order: feedback storage, backend and site integration
+   (iterations 11 to 13), then the conversation work (6 to 10). Revisit the fix 3 decision during conversation
+   design.
 
 ## Feedback data (proposed 9 Dec)
 

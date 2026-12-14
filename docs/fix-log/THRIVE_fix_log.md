@@ -30,7 +30,8 @@ sheet): 61 tests passed, recall@5 15/15 and no-match 3/3.
 2. [Fix 2: Same-titled articles confused](#fix-2-same-titled-articles-confused)
 3. [Fix 3: Real questions answered with the introduction](#fix-3-real-questions-answered-with-the-introduction)
 4. [Fix 4: A bad download overwrites the cached sheet](#fix-4-a-bad-download-overwrites-the-cached-sheet)
-5. [Adding the next entry](#adding-the-next-entry)
+5. [Fix 5: The evaluation score was too lenient](#fix-5-the-evaluation-score-was-too-lenient)
+6. [Adding the next entry](#adding-the-next-entry)
 
 ---
 
@@ -38,7 +39,7 @@ sheet): 61 tests passed, recall@5 15/15 and no-match 3/3.
 
 - **Branch:** `fix/keyword-matches`
 - **Commit:** `952fd55`
-- **Status:** Built; awaiting review
+- **Status:** Built; included in the fork's `main`
 
 > **Bug in one sentence.** A strong keyword match was silently dropped if it ranked below 20th by meaning, because
 > it had no meaning score and the filter counted it as 0.
@@ -105,7 +106,7 @@ New file `tests/test_keyword_matches.py`, using a fake store so no model is need
 
 - **Branch:** `fix/title-lookup`
 - **Commit:** `64fba81`
-- **Status:** Built; awaiting review
+- **Status:** Built; included in the fork's `main`
 
 > **Bug in one sentence.** Search matched results back to articles by title, so for the 14 titles shared by two
 > articles, one article of each pair could never be shown.
@@ -176,7 +177,7 @@ one.
 
 - **Branch:** `fix/about-detection`
 - **Commit:** `440a014`
-- **Status:** Built; **on hold** (keep, delete or redo is undecided)
+- **Status:** Built; included in the fork's `main`; **on hold** (keep, delete or redo is undecided)
 
 > **Bug in one sentence.** Any message that merely *started* with "hi", "help" or "how do I" got the canned
 > introduction instead of a search, so real questions such as "help for homeless veterans" were never searched.
@@ -247,7 +248,7 @@ cases are the ones that show the old bug.
 
 - **Branch:** `fix/cache-validation`
 - **Commit:** `f0b8718`
-- **Status:** Built; awaiting review
+- **Status:** Built; included in the fork's `main`
 
 > **Bug in one sentence.** A download that succeeded but was not the sheet (a Google sign-in page, an empty body,
 > renamed headers) was saved over the cached copy before anyone checked it, so the app crashed on every start,
@@ -329,6 +330,68 @@ fail (the two guards pass); after it, all 19 in the file pass. Together with `te
 - An already damaged cache is not repaired; delete it and refresh once.
 - `tests/test_search.py` and `scripts/eval.py` were not run while writing. On 9 December the maintainer ran the
   full suite and the evaluation on this branch on the Mac: 30 tests passed, recall@5 15/15 and no-match 3/3.
+
+---
+
+## Fix 5: The evaluation score was too lenient
+
+- **Branch:** `fix/evaluation`
+- **Commit:** not committed yet
+- **Status:** Built; awaiting review
+
+> **Bug in one sentence.** The evaluation script counted an off-topic question as correctly handled even when the
+> bot returned articles for it, as long as the results carried a low-confidence warning, so the score looked
+> better than the bot behaved.
+
+### The problem
+
+`scripts/eval.py` has two kinds of question. A **real question** has an answer in the library, and the bot should
+find the right article ("found the right article"). An **off-topic question** (marked `NO_MATCH`) has no answer
+in the library, and the bot should say "I couldn't find that" ("correctly declined"). The test passes when the
+bot does the right thing, not when it finds something.
+
+The old script passed an off-topic question if the bot declined **or** returned articles with a warning. Returning
+articles for an off-topic question breaks the rule that answers come only from the library. It also measured only
+whether the right article was somewhere in the top 5, not whether it came first.
+
+### Example
+
+| Question | Bot returned | Old score | New score |
+|---|---|---|---|
+| Best pizza restaurant in Orlando | Orlando employment and workforce articles, with a warning | Pass | **Fail** |
+| What's the weather tomorrow? | "No match" | Pass | Pass |
+
+### The fix
+
+An off-topic question now passes only if the search status is `no_match`. The script also records the position of
+the first correct article for each real question, and reports how many are ranked first and the mean reciprocal
+rank (1.00 means always first, 0.50 means on average second). The scoring moved into a function, `score()`, so it
+can be tested without the embedding model.
+
+### What it allows now
+
+- The score no longer hides off-topic questions that return articles.
+- Ranking quality is visible, so a change that pushes the right article down shows up.
+
+### Tests
+
+Four new tests in `tests/test_eval.py`, using a fake search (no model, no network, no paid API): an off-topic
+question with articles and a warning fails; an off-topic question that is declined passes; the rank is reported
+and any expected fragment matches; a missing article fails with no rank.
+
+### New baseline
+
+With the cached sheet and the embedding model (Python 3.11), on `main` plus this change: found the right article
+15/15, ranked first 15/15, mean reciprocal rank 1.00, correctly declined off-topic **2/3**. The one failure is
+"Best pizza restaurant in Orlando", which is a real weakness the old score hid. Fixing it is not part of this
+change.
+
+### Not changed, and still to verify
+
+- The search itself and its thresholds. The pizza question still returns articles.
+- The 18 questions in `data/test_questions.csv` are few. All 15 real questions rank first, so the ranking
+  measure cannot yet tell good from better.
+- Only 3 off-topic questions exist; more would make the "declined" score more meaningful.
 
 ---
 
