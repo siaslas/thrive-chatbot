@@ -25,9 +25,8 @@ Build on the existing modules. Do not rewrite or replace them without proposing 
 - Do not commit to `main`, push, merge or open a pull request unless asked.
 - For anything that changes the design, propose first.
 - Update the status and decisions in `PLAN.md` at the end of each iteration.
-- After each fix, add an entry to `docs/fix-log/THRIVE_fix_log.tex`, using the same parts as the existing
+- After each fix, add an entry to `docs/fix-log/THRIVE_fix_log.md`, using the same parts as the existing
   entries (bug in one sentence, problem, example, fix, what it allows, tests, what is not changed).
-  Rebuild the PDF with `latexmk -pdf`.
 - Do not record push, pull request, merge or CI status in documents. Git and GitHub already record it.
   `/wrap-up` runs the end-of-iteration checks.
 - Say what you ran and what you could not run. Never report an unrun test as passing.
@@ -59,5 +58,20 @@ Where the model cannot be downloaded, rely on the tests that use a fake store an
 
 ## Code review
 
-A review rulebook is in `docs/code-review.md` and a test workflow in `.github/workflows/ci.yml`.
-Reviews happen only when the maintainer asks.
+A review rulebook (`docs/code-review.md`) and a test workflow exist on the branch
+`origin/ci/pr-review-and-alerts`, not yet on `main`. Reviews happen only when the maintainer asks.
+
+## Git learning preference
+
+The maintainer knows Git basics and wants to learn through the workflow. When discussing or handling Git,
+commits, branches, pushes, or pull requests:
+
+- Explain the current state and the practical options in plain language, including what each option would
+  change and any relevant tradeoffs. Recommend a path when useful.
+- Before running a Git command that changes repository state or contacts a remote, show the exact command
+  and briefly say what it will do. For read-only inspection commands, explain the output when it helps.
+- Afterward, say which commands ran and what changed. Never imply a push, merge, or pull request happened
+  unless it actually did.
+- Keep explanations focused on the current decision; don't list unrelated Git commands or options.
+- For pull requests to `upstream`, reusable skills may be included, but keep the maintainer's workflow
+  configuration out: do not include `AGENTS.md`, `PLAN.md`, or `workflow.md` unless explicitly requested.

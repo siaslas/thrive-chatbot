@@ -1,6 +1,6 @@
 # Plan: THRIVE chatbot v2
 
-Last updated: 2026-12-12. Status: iterations 1 to 4 (fixes to the existing code) are built. Iterations 5 to 10 are
+Last updated: 2026-12-14. Status: iterations 1 to 4 (fixes to the existing code) are built. Iterations 5 to 10 are
 not started, so no v2 conversation feature exists yet.
 
 ## Goal
@@ -71,7 +71,7 @@ Contributor submissions (14, 15) come after the pilot and need the data owners; 
 **Baseline** (run by the maintainer on 2026-12-07, before any fix): 22 tests passed; evaluation
 recall@5 15/15, correct "no match" 3/3. These do not cover the problems in iterations 1-4.
 
-**Progress (12 Dec):**
+**Progress (14 Dec):**
 
 - Iteration 1, `fix/keyword-matches`: built, awaiting review.
 - Iteration 2, `fix/title-lookup`: built, awaiting review. Cut from iteration 1.
@@ -79,7 +79,7 @@ recall@5 15/15, correct "no match" 3/3. These do not cover the problems in itera
 - Iteration 4, `fix/cache-validation`: built, awaiting review. Cut from `main`, not stacked, because it only changes `data.py`.
 
 Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has an entry in
-`docs/fix-log/THRIVE_fix_log.pdf` (on `docs/fix-log`).
+`docs/fix-log/THRIVE_fix_log.md` (on `docs/fix-log`). This Markdown file is the canonical fix log; do not rebuild a PDF.
 
 `docs/fix-log` also holds this plan and the `/wrap-up` skill. It and `fix/cache-validation` are cut from `main`.
 
@@ -90,11 +90,8 @@ Iterations 1 to 3 are stacked because they all change `search.py`. Each fix has 
 
 ## Next steps
 
-1. Open pull requests on the fork for the fixes, so CI runs and they can be reviewed. Merge fix 1 first, then 2,
-   then 3 (they are stacked); fix 4 can go at any time. Each fix branch has its own progress line in this file, so
-   expect small conflicts. Do not push branch code straight onto `main`.
-2. Decide on fix 3, then start iteration 5 (`fix/evaluation`).
-3. Continue in the order under Iterations: feedback, backend and site integration (11 to 13), then the
+1. Decide whether to keep, delete or redo fix 3, then start iteration 5 (`fix/evaluation`).
+2. Continue in the order under Iterations: feedback, backend and site integration (11 to 13), then the
    conversation work (6 to 10).
 
 ## Feedback data (proposed 9 Dec)
@@ -138,9 +135,6 @@ Goal: let trusted organizations add literature reviews without overloading the i
   row, and any automatic or Claude-assisted check only flags; record who submitted, who approved and when.
 - **Sign-in:** to decide in iteration 14, preferably an existing provider with an invite list (for example Google
   sign-in) rather than building passwords. The same accounts could later support per-user usage limits.
-
-**Progress:** iteration 4 is on `fix/cache-validation`, cut from `main` because it only changes `data.py`
-(not stacked on the `search.py` fixes). Built and tested with fake data; not pushed, awaiting review.
 
 ## Open decisions
 
