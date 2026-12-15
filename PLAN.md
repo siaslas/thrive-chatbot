@@ -77,7 +77,7 @@ recall@5 15/15, correct "no match" 3/3. These do not cover the problems in itera
 - Iteration 2, `fix/title-lookup`: built and included in the fork's `main`. Cut from iteration 1.
 - Iteration 3, `fix/about-detection`: built and included in the fork's `main`; **on hold** (keep, delete or redo is undecided). Cut from iteration 2.
 - Iteration 4, `fix/cache-validation`: built and included in the fork's `main`. Cut from `main`, not stacked, because it only changes `data.py`.
-- Iteration 5, `fix/evaluation`: implemented on its own branch and awaiting review. See the new baseline below.
+- Iteration 5, `fix/evaluation`: implemented in the current code. See the new baseline below.
 
 Iterations 1 to 3 are stacked because they all change `search.py`. The canonical fix log is the Markdown file at
 `docs/fix-log/THRIVE_fix_log.md`. Keep it with the active change, on `main`, and in relevant pull requests; do not
@@ -89,15 +89,14 @@ maintain a separate documentation branch or worktree. Use Git history for commit
 "Best pizza restaurant in Orlando" as a pass although it returns articles; iteration 5 corrects the evaluation score,
 while changing the search behavior is separate work.
 
-**New baseline (14 Dec, iteration 5, `main` plus `fix/evaluation`, cached sheet, Python 3.11):** found the right
+**New baseline (14 Dec, iteration 5, cached sheet, Python 3.11):** found the right
 article 15/15, ranked first 15/15, mean reciprocal rank 1.00, correctly declined off-topic 2/3. The one failure is
 "Best pizza restaurant in Orlando", which returns articles. The old score hid this. The search is not changed;
 fixing it needs its own iteration.
 
 ## Next steps
 
-1. Review iteration 5 on `fix/evaluation`, including its fake-search tests and the new evaluation baseline.
-2. After iteration 5 is accepted, continue in the proposed order: feedback storage, backend and site integration
+1. Continue in the proposed order: feedback storage, backend and site integration
    (iterations 11 to 13), then the conversation work (6 to 10). Revisit the fix 3 decision during conversation
    design.
 

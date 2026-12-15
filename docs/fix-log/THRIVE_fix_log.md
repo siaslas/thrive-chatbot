@@ -335,10 +335,6 @@ fail (the two guards pass); after it, all 19 in the file pass. Together with `te
 
 ## Fix 5: The evaluation score was too lenient
 
-- **Branch:** `fix/evaluation`
-- **Commit:** not committed yet
-- **Status:** Built; awaiting review
-
 > **Bug in one sentence.** The evaluation script counted an off-topic question as correctly handled even when the
 > bot returned articles for it, as long as the results carried a low-confidence warning, so the score looked
 > better than the bot behaved.
