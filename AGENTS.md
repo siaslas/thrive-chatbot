@@ -22,6 +22,11 @@ Build on the existing modules. Do not rewrite or replace them without proposing 
 - Work in small iterations. Finish one, then **stop for review** before starting the next.
 - The maintainer likes each fix explained before moving on.
 - One branch per major change (`feat/...`, `fix/...`, `docs/...`), cut from `main` unless told otherwise.
+- Before Claude implements the next iteration, use `$assess-iteration` to inspect the plan and recommend a single
+  branch or separate worktrees for independent tasks. Prefer the existing working directory for sequential work.
+  Cut from local `main`. Use separate worktrees for parallel writers when tasks have clear ownership and interfaces.
+  Codex can review the same working directory after Claude stops editing. Present the recommendation and scope
+  for human approval before implementation.
 - Do not commit to `main`, push, merge or open a pull request unless asked.
 - For anything that changes the design, propose first.
 - Update the status and decisions in `PLAN.md` at the end of each iteration.
@@ -60,8 +65,8 @@ Where the model cannot be downloaded, rely on the tests that use a fake store an
 
 ## Code review
 
-A review rulebook (`docs/code-review.md`) and a test workflow exist on the branch
-`origin/ci/pr-review-and-alerts`, not yet on `main`. Reviews happen only when the maintainer asks.
+`docs/code-review.md` describes the on-demand GitHub PR review process. Local implementation reviews follow
+`WORKFLOW.md` and the `$review-iteration` skill. Reviews happen only when the maintainer asks.
 
 ## Git learning preference
 
@@ -76,6 +81,6 @@ commits, branches, pushes, or pull requests:
   unless it actually did.
 - Keep explanations focused on the current decision; don't list unrelated Git commands or options.
 - For pull requests to `upstream`, reusable skills may be included, but keep the maintainer's workflow
-  configuration out: do not include `AGENTS.md`, `PLAN.md`, or `workflow.md` unless explicitly requested.
+  configuration out: do not include `AGENTS.md`, `PLAN.md`, or `WORKFLOW.md` unless explicitly requested.
 - Treat commits and pull requests as the source of truth for change and review history; keep the plan and fix log
   focused on decisions, next work, and context that commit messages do not capture.

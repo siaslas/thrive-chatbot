@@ -15,6 +15,9 @@ and answers only from the library with links to its sources.
 - Use Claude, paid for through the nonprofit's Claude subscription.
 - Limit usage per user to manage load and avoid running out of usage.
 - One branch per major change, in iterations, each reviewed before the next.
+- Cut each iteration from local `main`. Use `$assess-iteration` before Claude starts to decide whether independent
+  tasks justify separate worktrees. Prefer sequential work in the existing directory when practical. Codex reviews
+  the candidate after Claude stops editing, and the maintainer approves the merge.
 - The first release to real users is the existing search (no Claude key), on the Thrive literature review site, to
   collect feedback. The Claude conversation follows. (Direction given 9 Dec; confirm with the team.)
 
@@ -96,9 +99,11 @@ fixing it needs its own iteration.
 
 ## Next steps
 
-1. Continue in the proposed order: feedback storage, backend and site integration
-   (iterations 11 to 13), then the conversation work (6 to 10). Revisit the fix 3 decision during conversation
-   design.
+1. Assess iteration 11, `feat/feedback-storage`, before implementation. The recommendation is one branch from local
+   `main` in the existing working directory because search IDs, ratings, storage and tests share a data contract.
+   Confirm the scope and acceptance criteria with the maintainer before Claude starts.
+2. Continue with backend and site integration (iterations 12 to 13), then conversation work (6 to 10). Revisit the
+   fix 3 decision during conversation design.
 
 ## Feedback data (proposed 9 Dec)
 
