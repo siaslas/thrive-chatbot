@@ -1,20 +1,25 @@
 # THRIVE Library Guide (chatbot prototype v1)
 
-Search for the THRIVE Central Florida literature review in plain language. Ask for a topic ("resources on senior loneliness") and get the best-matching articles with a link and the sentence that matched. v1 is **retrieval only**: no API key, no cost, everything runs on your laptop. An optional LLM answer step is built but off.
+Search the THRIVE Central Florida literature review in plain language. Ask for a topic ("resources on senior loneliness") and get the best-matching articles with a link and the sentence that matched. v1 is **retrieval only**: no API key, no cost, everything runs on your laptop. An optional LLM answer step is built but off.
 
-Data: the public Google Sheet behind https://dssd-gnv.github.io/thrive-search/ (~456 rows, ~433 unique articles after merging duplicate titles).
+Data: the public Google Sheet behind https://dssd-gnv.github.io/thrive-search/ (row and unique-article counts vary as the sheet changes).
 
 ## Run it
 
-Needs Python 3.11.
+Needs Git, Python 3.11, and network access for the initial sheet/model download. Clone this fork first:
+
+```bash
+git clone https://github.com/siaslas/thrive-chatbot.git
+cd thrive-chatbot
+```
 
 ```bash
 python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt      # or requirements.lock for exact versions
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/streamlit run src/thrive_chatbot/app.py         # opens the app
 ```
 
-The first run downloads a small embedding model (~90 MB) and builds the index in `chroma_db/` (a few seconds). Later runs are instant.
+The first run downloads a small embedding model (~90 MB) and builds the index in `chroma_db/` (a few seconds). Later runs reuse the local index.
 
 Other commands (from the project root):
 
@@ -64,3 +69,19 @@ Everything goes through LangChain's vector-store interface in `index.get_store()
 - The 18 test questions in `data/test_questions.csv` were written by the builder from the same sheet, so the score is optimistic. Add questions from real users (the "Use Cases" tab) before trusting it.
 - Location words pull results toward Orlando-related articles ("pizza in Orlando" gets a loosely-related warning rather than a refusal).
 - Search is English only.
+
+## Checkout and data notes
+
+This fork builds on `carlosdjusino/thrive-chatbot`. The current implementation is a search prototype; multi-turn conversation and hosted feedback/submission workflows remain planned in [PLAN.md](PLAN.md).
+
+On Windows, create the environment with `py -3.11 -m venv .venv` and use `.venv\Scripts\python.exe` in place of `.venv/bin/python`. For CLI commands in PowerShell, set `$env:PYTHONPATH="src"` before running Python instead of using the POSIX inline environment assignment.
+
+From the project root, filter and refresh a terminal search with:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m thrive_chatbot.cli "senior loneliness" --area "Community & Social Connection" --refresh
+```
+
+The app stores the downloaded sheet under `data/cache/`, embeddings under `chroma_db/`, and local ratings in `feedback.jsonl`. Keep those generated files, conversation logs, and API keys out of commits. The dependency list is unpinned; environment reproducibility may require additional version constraints after validation on the target host.
+
+The optional LLM path requires provider API credentials in addition to its extra package. The default retrieval mode needs no paid API key. API authentication is separate from a consumer chat subscription. Search quality and fallback behavior should be verified with the existing tests and evaluation script before deploying.
